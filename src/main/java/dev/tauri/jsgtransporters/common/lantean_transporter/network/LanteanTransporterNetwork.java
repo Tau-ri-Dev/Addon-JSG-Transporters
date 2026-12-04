@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -12,6 +13,7 @@ import java.util.UUID;
 import javax.annotation.Nonnull;
 
 import dev.tauri.jsgtransporters.JSGTransporters;
+import dev.tauri.jsgtransporters.common.config.JSGTConfig;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -37,12 +39,19 @@ public class LanteanTransporterNetwork extends SavedData {
     }
 
     public void putTransporter(LanteanTransporterPos pos) {
-        throw new UnsupportedOperationException("Unimplemented method 'putTransporter'");
+        for (UUID networkUUID : pos.getBlockEntity().getNetworks()) {
+            putTransporter(pos, networkUUID);
+        }
     }
 
     public void putTransporter(LanteanTransporterPos pos, UUID networkUUID) {
-        throw new UnsupportedOperationException("Unimplemented method 'putTransporter'");
-        // setDirty();
+        insertTransporter(pos, networkUUID);
+        TRANSPORTERS_BY_NETWORK_UUID.get(networkUUID).parallelStream()
+                .filter(otherPos -> !otherPos.equals(pos)
+                                 && otherPos.dimension.equals(pos.dimension)
+                                 && otherPos.transporterPos.closerThan(pos.transporterPos, JSGTConfig.General.lanteanTransporterMaxGraphEdgeLength.get()))
+                .forEach(otherPos -> insertTransporterConnection(pos, otherPos, networkUUID));
+        setDirty();
     }
 
     private void insertTransporter(LanteanTransporterPos pos, UUID networkUUID){
@@ -70,12 +79,36 @@ public class LanteanTransporterNetwork extends SavedData {
     }
 
     public void removeTransporter(LanteanTransporterPos pos, boolean cleanUp) {
-        throw new UnsupportedOperationException("Unimplemented method 'removeTransporter'");
+        for (UUID networkUUID : pos.getBlockEntity().getNetworks()) {
+            removeTransporter(pos, networkUUID, cleanUp);
+        }
     }
 
     public void removeTransporter(LanteanTransporterPos pos, UUID networkUUID, boolean cleanUp) {
-        throw new UnsupportedOperationException("Unimplemented method 'removeTransporter'");
-        // setDirty();
+        Objects.requireNonNull(TRANSPORTERS_BY_NETWORK_UUID.get(networkUUID), "Network " + networkUUID + " is not registered").remove(pos);
+        var outEdges = TRANSPORTERS_CONNECTIONS_BY_NETWORK_UUID.getOrDefault(networkUUID, Map.of()).getOrDefault(pos, List.of());
+        for (var target : outEdges) {
+            Optional.ofNullable(TRANSPORTERS_CONNECTIONS_BY_NETWORK_UUID.getOrDefault(networkUUID, Map.of()).get(target)).ifPresent(m -> m.remove(pos));
+        }
+        if (cleanUp) {
+            if (TRANSPORTERS_BY_NETWORK_UUID.get(networkUUID).isEmpty()) {
+                TRANSPORTERS_BY_NETWORK_UUID.remove(networkUUID);
+                TRANSPORTERS_CONNECTIONS_BY_NETWORK_UUID.remove(networkUUID);
+            } else{
+                var networkConnections = TRANSPORTERS_CONNECTIONS_BY_NETWORK_UUID.get(networkUUID);
+                for (var neigbour : outEdges) {
+                    var neighbNeigbs = networkConnections.get(neigbour);
+                    if (neighbNeigbs == null) continue;
+                    if (neighbNeigbs.isEmpty()) {
+                        networkConnections.remove(neigbour);
+                    }
+                }
+                if (networkConnections.isEmpty()) {
+                    TRANSPORTERS_CONNECTIONS_BY_NETWORK_UUID.remove(networkUUID);
+                }
+            }
+        }
+        setDirty();
     }
 
     public void renameTransporter(LanteanTransporterPos pos, String newName) {

@@ -28,6 +28,23 @@ public class JSGTConfig {
                 "SIDE: SERVER"
         ));
 
+        public static final JSGConfigValue.IntValue lanteanTransporterMaxGraphEdgeLength = C_GENERAL.add(new JSGConfigValue.IntValue(
+            BUILDER,
+            "Lantean Transporter Max Graph Edge Length",
+            32, 5, Integer.MAX_VALUE, // TODO decide on a good default value for this
+            "Maximum length of an edge in the graph used for Lantean Transporter networks",
+            "SIDE: SERVER"
+        ));
+
+        // TODO: Determine good default value for this
+        public static final JSGConfigValue.IntValue lanteanTransporterMaxGraphTraversalDepth = C_GENERAL.add(new JSGConfigValue.IntValue(
+            BUILDER,
+            "Lantean Transporter Max Graph Traversal Depth",
+            16, 1, Integer.MAX_VALUE,
+            "Maximum depth of graph traversal when searching for reachable transporters in a Lantean Transporter network",
+            "SIDE: SERVER"
+        ));
+
         public enum FluidTreatmentModes {
             Always,
             Never,

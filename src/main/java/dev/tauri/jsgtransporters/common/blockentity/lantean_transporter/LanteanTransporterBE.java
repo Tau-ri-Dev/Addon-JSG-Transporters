@@ -1,5 +1,6 @@
 package dev.tauri.jsgtransporters.common.blockentity.lantean_transporter;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
@@ -46,6 +47,10 @@ import net.minecraftforge.network.PacketDistributor.TargetPoint;
 public class LanteanTransporterBE extends JSGBlockEntity implements ITickable, IPreparable, BEStateProvider, IMultiStructureBE<LanteanTransporterMergeHelper> {
 
     protected final UUID[] networks = new UUID[3];
+    public UUID[] getNetworks() {
+        return Arrays.copyOf(networks, networks.length);
+    }
+
     private float doorState = 0f;
     private LanteanTransporterMergeHelper mergeHelper;
 
