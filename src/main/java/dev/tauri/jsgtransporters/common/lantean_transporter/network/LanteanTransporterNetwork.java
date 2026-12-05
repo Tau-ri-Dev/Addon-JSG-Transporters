@@ -37,6 +37,7 @@ public class LanteanTransporterNetwork extends SavedData {
     public Map<UUID, Set<LanteanTransporterPos>> getReachableByNetwork(LanteanTransporterPos pos, int maxDepth) {
         Map<UUID, Set<LanteanTransporterPos>> reachable = new HashMap<>();
         for (UUID networkUUID : pos.getBlockEntity().getNetworks()) {
+            if (networkUUID == null) continue;
             reachable.put(networkUUID, getReachableInNetwork(pos, networkUUID, maxDepth));
         }
         return reachable;
@@ -72,6 +73,7 @@ public class LanteanTransporterNetwork extends SavedData {
 
     public void putTransporter(LanteanTransporterPos pos) {
         for (UUID networkUUID : pos.getBlockEntity().getNetworks()) {
+            if (networkUUID == null) continue;
             putTransporter(pos, networkUUID);
         }
     }
@@ -112,6 +114,7 @@ public class LanteanTransporterNetwork extends SavedData {
 
     public void removeTransporter(LanteanTransporterPos pos, boolean cleanUp) {
         for (UUID networkUUID : pos.getBlockEntity().getNetworks()) {
+            if (networkUUID == null) continue;
             removeTransporter(pos, networkUUID, cleanUp);
         }
     }
