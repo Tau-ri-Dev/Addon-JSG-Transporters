@@ -29,6 +29,15 @@ public class JSGTLanguageProvider extends CoreLanguageProvider {
         addItemWithTooltip(JSGTItems.CRYSTAL_GLYPH_ANCIENT,  "Upgrade for Transport Rings", "This crystal allows you to §lONLY  DISPLAY%nl%transport ring's Ancient address when%nl%placed into a rings.%nl%%nl%§oThis upgrade can be combined with other%nl%§otransport rings upgrades!%nl%%nl%This crystal can be placed only in 3rd slot!");
         addItemWithTooltip(JSGTItems.CRYSTAL_UPGRADE_DIM_TUNNELING,  "Upgrade for Transport Rings", "This crystal allows you to §lUSE%nl%transport rings for interdimensional%nl%travel. Only outgoing transport rings%nl%require this crystal!%nl%%nl%§oThis upgrade can be combined%nl%§owith other transport rings upgrades!%nl%%nl%This crystal can be placed only in 4th slot!");
 
+        addItemWithTooltip(JSGTItems.LANTEAN_TRANSPORTER_EFFICIENCY_CRYSTAL,  "Upgrade for Lantean Transporter", "This crystal allows you to §lREDUCE%nl%energy consumption of the transporter.%nl%%nl%§oThis upgrade can be combined with other%nl%§otransporter upgrades!");
+        addItemWithTooltip(JSGTItems.LANTEAN_TRANSPORTER_TRANSLATION_CRYSTAL,  "Upgrade for Lantean Transporter", "Allows seeing location names in English rather than Ancient.%nl%%nl%§oThis upgrade can be combined with other%nl%§otransporter upgrades!");
+        addItemWithTooltip(JSGTItems.LANTEAN_TRANSPORTER_NETWORK_CRYSTAL,  "Crystal for Lantean Transporter", "Allows connecting transporters to a network.%nl%%nl%up to §6§l2§r other network crystals may be%nl%present in the same transporter");
+        add(JSGTItems.LANTEAN_TRANSPORTER_NETWORK_CRYSTAL.get().getDescriptionId()+".tooltip.id", "Network ID: %s");
+        add(JSGTItems.LANTEAN_TRANSPORTER_NETWORK_CRYSTAL.get().getDescriptionId()+".tooltip.id.not_set", "Network ID: §c§lNot Set§r%nl%Use in hand to set a network ID for this crystal");
+
+        addItemWithTooltip(JSGTItems.LANTEAN_TRANSPORTER_FUSE_CRYSTAL_BLOWN,  "Blown Crystal for Lantean Transporter", "This crystal has blown and needs to be replaced.%nl%%nl%The transporter will not function until%nl%this crystal is replaced.");
+        addItemWithTooltip(JSGTItems.LANTEAN_TRANSPORTER_FUSE_CRYSTAL,  "Crystal for Lantean Transporter", "Required for the transporter to function.%nl%%nl%Under certain circumstances this crystal%nl%may blow and need to be replaced.");
+
         //BLOCKS
         addBlockWithCustomName(JSGTBlocks.RINGS_GOAULD, "Goa'uld Transport Rings");
         addBlock(JSGTBlocks.RINGS_ORI);

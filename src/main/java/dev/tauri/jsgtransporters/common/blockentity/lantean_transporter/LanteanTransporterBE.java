@@ -16,10 +16,14 @@ import dev.tauri.jsgcore.common.entity.StateType;
 import dev.tauri.jsgcore.common.packet.JSGCorePacketHandler;
 import dev.tauri.jsgcore.common.packet.packets.StateUpdatePacketToClient;
 import dev.tauri.jsgcore.common.packet.packets.StateUpdateRequestToServer;
+import dev.tauri.jsgcore.common.util.EnumKeyInterface;
+import dev.tauri.jsgcore.common.util.EnumKeyMap;
+import dev.tauri.jsgcore.common.util.IUpgrade;
 import dev.tauri.jsgcore.common.util.JSGItemStackHandler;
 import dev.tauri.jsgtransporters.common.registry.tags.JSGTItemTags;
 import dev.tauri.jsgtransporters.common.state.renderer.LanteanTransporterRendererState;
 import dev.tauri.jsgtransporters.common.registry.JSGTBlockEntities;
+import dev.tauri.jsgtransporters.common.registry.JSGTItems;
 import dev.tauri.jsgcore.common.blockentity.BEStateProvider;
 import dev.tauri.jsgcore.common.blockentity.IPreparable;
 import dev.tauri.jsgcore.common.blockentity.IStateProvider;
@@ -276,5 +280,33 @@ public class LanteanTransporterBE extends JSGBlockEntity implements ITickable, I
     @Override
     public TargetPoint getTargetPoint() {
         return this.targetPoint;
+    }
+
+    public enum LanteanTransporterUpgradeEnum implements EnumKeyInterface<Item>, IUpgrade {
+        EFFICIENCY(JSGTItems.LANTEAN_TRANSPORTER_EFFICIENCY_CRYSTAL.get()),
+        TRANSLATION(JSGTItems.LANTEAN_TRANSPORTER_TRANSLATION_CRYSTAL.get()),
+        NETWORK_FILTER(JSGTItems.LANTEAN_TRANSPORTER_NETWORK_CRYSTAL.get());
+
+        public final Item item;
+
+        private LanteanTransporterUpgradeEnum(Item item) {
+            this.item = item;
+        }
+
+        @Override
+        public Item getKey() {
+            return item;
+        }
+
+        private static final EnumKeyMap<Item, LanteanTransporterUpgradeEnum> BY_ITEM = new EnumKeyMap<>(values());
+
+        public static LanteanTransporterUpgradeEnum valueOf(Item item) {
+            return BY_ITEM.valueOf(item);
+        }
+
+        public static boolean contains(Item item) {
+            return BY_ITEM.contains(item);
+        }
+
     }
 }

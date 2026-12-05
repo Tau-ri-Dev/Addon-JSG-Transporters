@@ -2,13 +2,19 @@ package dev.tauri.jsgtransporters.common.registry;
 
 import dev.tauri.jsgcore.common.item.JSGItem;
 import dev.tauri.jsgcore.common.registry.CoreTabs;
+import dev.tauri.jsgcore.common.registry.helper.DeferredRegisterWrapper;
 import dev.tauri.jsgcore.common.registry.helper.RegistryObjectWrapper;
 import dev.tauri.jsgtransporters.Constants;
+import dev.tauri.jsgtransporters.JSGTransporters;
+import dev.tauri.jsgtransporters.common.blockentity.lantean_transporter.LanteanTransporterBE.LanteanTransporterUpgradeEnum;
 import dev.tauri.jsgtransporters.common.blockentity.rings.RingsAbstractBE;
+import dev.tauri.jsgtransporters.common.item.lantean_transporter.LanteanTransporterNetworkCrystal;
+import net.minecraft.world.item.Item;
 
 import java.util.List;
 
 public class JSGTItems {
+    private static final DeferredRegisterWrapper<Item> REGISTER = JSGTransporters.REGISTRY_HELPER.item();
     /**
      * Icons used in advancements
      */
@@ -37,6 +43,14 @@ public class JSGTItems {
     public static final RegistryObjectWrapper<JSGItem> ORI_MAIN_BUTTON = Constants.ITEM_HELPER.builder("main_ori_controller_button").setInTabs(List.of(() -> CoreTabs.TAB_RESOURCES)).clearTooltip().buildGeneric();
     public static final RegistryObjectWrapper<JSGItem> ANCIENT_BUTTONS = Constants.ITEM_HELPER.builder("ancient_controller_buttons").setInTabs(List.of(() -> CoreTabs.TAB_RESOURCES)).clearTooltip().buildGeneric();
 
+    /**
+     * Lantean transporter Crystals
+     */
+    public static final RegistryObjectWrapper<JSGItem> LANTEAN_TRANSPORTER_FUSE_CRYSTAL_BLOWN = Constants.ITEM_HELPER.builder("lantean_transporter_fuse_crystal_blown").setInTabs(List.of(CoreTabs.TAB_UPGRADES)).buildGeneric();
+    public static final RegistryObjectWrapper<JSGItem> LANTEAN_TRANSPORTER_FUSE_CRYSTAL = Constants.ITEM_HELPER.builder("lantean_transporter_fuse_crystal").setInTabs(List.of(CoreTabs.TAB_UPGRADES)).buildGeneric();
+    public static final RegistryObjectWrapper<JSGItem> LANTEAN_TRANSPORTER_EFFICIENCY_CRYSTAL = Constants.ITEM_HELPER.builder("lantean_transporter_efficiency_crystal").setInTabs(List.of(CoreTabs.TAB_UPGRADES)).buildUpgrade( () -> LanteanTransporterUpgradeEnum.EFFICIENCY);
+    public static final RegistryObjectWrapper<JSGItem> LANTEAN_TRANSPORTER_TRANSLATION_CRYSTAL = Constants.ITEM_HELPER.builder("lantean_transporter_translation_crystal").setInTabs(List.of(CoreTabs.TAB_UPGRADES)).buildUpgrade( () -> LanteanTransporterUpgradeEnum.TRANSLATION);
+    public static final RegistryObjectWrapper<JSGItem> LANTEAN_TRANSPORTER_NETWORK_CRYSTAL = REGISTER.register("lantean_transporter_network_crystal", LanteanTransporterNetworkCrystal::new);
 
     public static void init() {
     }
