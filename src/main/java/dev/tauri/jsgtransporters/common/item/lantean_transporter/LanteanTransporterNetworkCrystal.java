@@ -1,7 +1,6 @@
 package dev.tauri.jsgtransporters.common.item.lantean_transporter;
 
 import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
 
 import javax.annotation.Nullable;

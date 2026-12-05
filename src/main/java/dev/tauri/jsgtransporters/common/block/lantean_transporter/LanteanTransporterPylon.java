@@ -34,11 +34,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.List;
 import javax.annotation.Nullable;
 
-import com.google.common.collect.ImmutableMap;
-
 import net.minecraft.world.entity.player.Player;
 
-import java.util.function.Function;
 import java.util.function.Supplier;
 
 public class LanteanTransporterPylon extends JSGTabbedBlock implements IItemBlock, SimpleWaterloggedBlock {

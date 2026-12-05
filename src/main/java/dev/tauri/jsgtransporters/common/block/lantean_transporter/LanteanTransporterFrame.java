@@ -111,7 +111,6 @@ public class LanteanTransporterFrame extends JSGTabbedBlock implements IItemBloc
 
     @Override
     @Nonnull
-    @SuppressWarnings("deprecation")
     public VoxelShape getShape(@Nonnull BlockState state, @Nonnull BlockGetter level,
                                @Nonnull BlockPos pos, @Nonnull CollisionContext context) {
         return getCollisionShape(state);
@@ -119,7 +118,6 @@ public class LanteanTransporterFrame extends JSGTabbedBlock implements IItemBloc
 
     @Override
     @Nonnull
-    @SuppressWarnings("deprecation")
     public VoxelShape getCollisionShape(@Nonnull BlockState state, @Nonnull BlockGetter level,
                                         @Nonnull BlockPos pos, @Nonnull CollisionContext context) {
         return getCollisionShape(state);
