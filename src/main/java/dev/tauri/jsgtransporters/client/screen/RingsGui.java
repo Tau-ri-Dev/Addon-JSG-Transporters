@@ -1,6 +1,7 @@
 package dev.tauri.jsgtransporters.client.screen;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import dev.tauri.jsgcore.common.helper.ItemEnergyHelper;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import dev.tauri.jsgcore.client.loader.texture.Texture;
 import dev.tauri.jsgcore.client.screen.tab.ITab;
 import dev.tauri.jsgcore.client.screen.tab.TabSideEnum;
@@ -25,14 +26,11 @@ import dev.tauri.jsgtransporters.common.packet.JSGTPacketHandler;
 import dev.tauri.jsgtransporters.common.packet.packets.SaveRingsSettingsToServer;
 import dev.tauri.jsgtransporters.common.registry.JSGTSymbolUsages;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.IEnergyStorage;
 
 import javax.annotation.Nonnull;
 import java.util.ArrayList;
@@ -43,7 +41,7 @@ import java.util.Map;
 import static dev.tauri.jsgcore.client.screen.util.GuiHelper.*;
 
 public class RingsGui extends TabbedContainerScreen<RingsContainer> {
-    public static final ResourceLocation BACKGROUND_TEXTURE = JSGMapping.rl(JSGTransporters.MOD_ID, "textures/gui/container/transport_rings/gui.png");
+    public static final Identifier BACKGROUND_TEXTURE = JSGMapping.rl(JSGTransporters.MOD_ID, "textures/gui/container/transport_rings/gui.png");
     private final Map<SymbolType<?>, TabAddress> addressTabs = new LinkedHashMap<>();
 
     private final BlockPos pos;
@@ -125,17 +123,16 @@ public class RingsGui extends TabbedContainerScreen<RingsContainer> {
 
 
     @Override
-    protected void renderBg(@Nonnull GuiGraphics graphics, float partialTicks, int mouseX, int mouseY) {
-        RenderSystem.disableDepthTest();
-        GuiHelper.currentStack = graphics.pose();
+    public void extractBackground(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+        super.extractBackground(graphics, mouseX, mouseY, partialTicks);
+        GuiHelper.currentGraphics = graphics;
 
         if (menu.ringsTile.getConfig().getOptions().size() != configTab.getConfig().getOptions().size())
             configTab.updateConfig(menu.ringsTile.getConfig(), true);
         renderTabsBg(graphics, mouseX, mouseY);
-        graphics.pose().translate(0, 0, 0.2f);
 
         Texture.bindTextureWithMc(BACKGROUND_TEXTURE);
-        RenderSystem.setShaderColor(1, 1, 1, 1);
+        GuiHelper.setColor(1, 1, 1, 1);
         drawModalRectWithCustomSizedTexture(leftPos, topPos, 0, 0, imageWidth, imageHeight, 512, 512);
 
         // Draw cross on inactive capacitors
@@ -146,7 +143,7 @@ public class RingsGui extends TabbedContainerScreen<RingsContainer> {
         int energyBarMaxWidth = 156;
         int currentIndex = 3;
         for (int i = 4; i < 7; i++) {
-            IEnergyStorage energyStorage = menu.getSlot(i).getItem().getCapability(Capabilities.EnergyStorage.ITEM);
+            var energyStorage = ItemEnergyHelper.getStorage(menu.getSlot(i).getItem());
             if (energyStorage != null)
                 continue;
             energyBarMaxWidth -= 39;
@@ -155,8 +152,8 @@ public class RingsGui extends TabbedContainerScreen<RingsContainer> {
 
         int width = maxEnergyStored == 0 ? 0 : Math.round((JSGEnergyStorage.getEnergyPercent(energyStored, maxEnergyStored) * energyBarMaxWidth));
         int widthInternal = maxEnergyStored == 0 ? 0 : Math.round((JSGEnergyStorage.getEnergyPercent(energyStoredInternally, maxEnergyStored) * energyBarMaxWidth));
-        drawGradientRect(graphics.pose(), leftPos + 10, topPos + 69, leftPos + 10 + width, topPos + 69 + 6, 0xffcc2828, 0xff731616);
-        drawGradientRect(graphics.pose(), leftPos + 10, topPos + 69 + 3, leftPos + 10 + widthInternal, topPos + 69 + 6, 0xffCDBC29, 0xff707316);
+        drawGradientRect(leftPos + 10, topPos + 69, leftPos + 10 + width, topPos + 69 + 6, 0xffcc2828, 0xff731616);
+        drawGradientRect(leftPos + 10, topPos + 69 + 3, leftPos + 10 + widthInternal, topPos + 69 + 6, 0xffCDBC29, 0xff707316);
 
         // Draw ancient title
         /*int[] pos = menu.ringsTile.getSymbolType().getAncientTitlePos();
@@ -208,11 +205,7 @@ public class RingsGui extends TabbedContainerScreen<RingsContainer> {
     }
 
     @Override
-    public void render(@Nonnull GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
-        RenderSystem.disableDepthTest();
-
-        renderTransparentBackground(graphics);
-
+    public void extractRenderState(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         boolean hasAddressUpgrade = false;
 
         for (var entry : addressTabs.entrySet()) {
@@ -241,7 +234,7 @@ public class RingsGui extends TabbedContainerScreen<RingsContainer> {
         energyStoredInternally = energyStorageInternal.getTrueEnergyStored();
 
         for (int i = 4; i < 7; i++) {
-            IEnergyStorage energyStorage = menu.getSlot(i).getItem().getCapability(Capabilities.EnergyStorage.ITEM);
+            var energyStorage = ItemEnergyHelper.getStorage(menu.getSlot(i).getItem());
 
             if (energyStorage == null)
                 continue;
@@ -257,24 +250,19 @@ public class RingsGui extends TabbedContainerScreen<RingsContainer> {
             menu.slots.set(i, slot);
         }
 
-        graphics.pose().pushPose();
-        super.render(graphics, mouseX, mouseY, partialTicks);
-
-        renderTooltip(graphics, mouseX, mouseY);
-        graphics.pose().popPose();
+        super.extractRenderState(graphics, mouseX, mouseY, partialTicks);
     }
 
     @Override
-    protected void renderLabels(@Nonnull GuiGraphics graphics, int mouseX, int mouseY) {
-        RenderSystem.disableDepthTest();
+    protected void extractLabels(@Nonnull GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         String caps = I18n.format("gui.transportrings.energy_crystals");
-        graphics.drawString(font, caps, this.imageWidth - 8 - font.width(caps), 16, 4210752, false);
+        graphics.text(font, caps, this.imageWidth - 8 - font.width(caps), 16, 0xFF404040, false);
 
         String energyPercent = String.format("%.2f", energyStored / (float) maxEnergyStored * 100) + " %";
-        graphics.drawString(font, energyPercent, this.imageWidth - 8 - font.width(energyPercent), 79, 4210752, false);
+        graphics.text(font, energyPercent, this.imageWidth - 8 - font.width(energyPercent), 79, 0xFF404040, false);
 
-        graphics.drawString(font, I18n.format("gui.upgrades"), 8, 16, 4210752, false);
-        graphics.drawString(font, I18n.format("container.inventory"), 8, imageHeight - 96 + 2, 4210752, false);
+        graphics.text(font, I18n.format("gui.upgrades"), 8, 16, 0xFF404040, false);
+        graphics.text(font, I18n.format("container.inventory"), 8, imageHeight - 96 + 2, 0xFF404040, false);
 
         renderTabsFg(graphics, mouseX, mouseY);
 
@@ -289,12 +277,12 @@ public class RingsGui extends TabbedContainerScreen<RingsContainer> {
             transferredFormatting = ChatFormatting.RED;
         }
 
-        if (isPointInRegion(10, 69, 156, 6, mouseX - getGuiLeft(), mouseY - getGuiTop())) {
+        if (isPointInRegion(10, 69, 156, 6, mouseX - leftPos, mouseY - topPos)) {
             List<String> power = new ArrayList<>();
             power.add(I18n.format("gui.energyBuffer"));
             power.add(ChatFormatting.GRAY + JSGEnergyStorage.energyToString(energyStored, maxEnergyStored));
             power.add(transferredFormatting + transferredSign + String.format("%,d FE/t", transferred));
-            drawHoveringText(graphics, font, power, mouseX - leftPos, mouseY - topPos);
+            drawHoveringText(graphics, font, power, mouseX, mouseY);
         }
     }
 

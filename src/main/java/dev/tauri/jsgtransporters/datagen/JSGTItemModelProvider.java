@@ -7,13 +7,12 @@ import dev.tauri.jsgtransporters.common.registry.JSGTBlocks;
 import dev.tauri.jsgtransporters.common.registry.JSGTItems;
 import net.minecraft.data.PackOutput;
 import net.minecraft.world.item.ItemDisplayContext;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
 import java.util.List;
 
 public class JSGTItemModelProvider extends CoreItemModelProvider {
-    public JSGTItemModelProvider(PackOutput output, ExistingFileHelper existingFileHelper) {
-        super(output, JSGTransporters.MOD_ID, existingFileHelper);
+    public JSGTItemModelProvider(PackOutput output) {
+        super(output, JSGTransporters.MOD_ID);
     }
 
     protected void registerModels() {

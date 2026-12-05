@@ -10,15 +10,13 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
-import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.concurrent.CompletableFuture;
 
 public class JSGTBlockTagGenerator extends CoreBlockTagGenerator {
-    public JSGTBlockTagGenerator(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider, @Nullable ExistingFileHelper existingFileHelper) {
-        super(output, lookupProvider, JSGTransporters.MOD_ID, existingFileHelper);
+    public JSGTBlockTagGenerator(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
+        super(output, lookupProvider, JSGTransporters.MOD_ID);
     }
 
     @Override
@@ -33,54 +31,54 @@ public class JSGTBlockTagGenerator extends CoreBlockTagGenerator {
                 //.addTag(JSGTBlockTags.OBELISK_BLOCK)
                 .addTag(BlockTags.PORTALS)
                 .add(
-                        Blocks.BARRIER,
-                        Blocks.BEDROCK,
-                        Blocks.COMMAND_BLOCK,
-                        Blocks.CHAIN_COMMAND_BLOCK,
-                        Blocks.REPEATING_COMMAND_BLOCK,
-                        Blocks.STRUCTURE_BLOCK,
-                        Blocks.JIGSAW,
-                        Blocks.SPAWNER,
-                        Blocks.OBSIDIAN,
-                        Blocks.CRYING_OBSIDIAN,
-                        Blocks.END_PORTAL_FRAME,
-                        Blocks.REINFORCED_DEEPSLATE)
-                .addOptionalTag(JSGMapping.rl("jsg", "stargate_any"))
-                .addOptionalTag(JSGMapping.rl("jsg", "dhd_any"));
+                        key(Blocks.BARRIER),
+                        key(Blocks.BEDROCK),
+                        key(Blocks.COMMAND_BLOCK),
+                        key(Blocks.CHAIN_COMMAND_BLOCK),
+                        key(Blocks.REPEATING_COMMAND_BLOCK),
+                        key(Blocks.STRUCTURE_BLOCK),
+                        key(Blocks.JIGSAW),
+                        key(Blocks.SPAWNER),
+                        key(Blocks.OBSIDIAN),
+                        key(Blocks.CRYING_OBSIDIAN),
+                        key(Blocks.END_PORTAL_FRAME),
+                        key(Blocks.REINFORCED_DEEPSLATE))
+                .addOptionalTag(BlockTags.create(JSGMapping.rl("jsg", "stargate_any")))
+                .addOptionalTag(BlockTags.create(JSGMapping.rl("jsg", "dhd_any")));
 
         tag(JSGTBlockTags.UNPENETRABLE_BLOCK)
                 .addTag(BlockTags.PORTALS)
                 .add(
-                        Blocks.BARRIER,
-                        Blocks.BEDROCK,
-                        Blocks.END_PORTAL_FRAME,
-                        Blocks.COMMAND_BLOCK,
-                        Blocks.CHAIN_COMMAND_BLOCK,
-                        Blocks.REPEATING_COMMAND_BLOCK,
-                        Blocks.STRUCTURE_BLOCK,
-                        Blocks.JIGSAW
+                        key(Blocks.BARRIER),
+                        key(Blocks.BEDROCK),
+                        key(Blocks.END_PORTAL_FRAME),
+                        key(Blocks.COMMAND_BLOCK),
+                        key(Blocks.CHAIN_COMMAND_BLOCK),
+                        key(Blocks.REPEATING_COMMAND_BLOCK),
+                        key(Blocks.STRUCTURE_BLOCK),
+                        key(Blocks.JIGSAW)
                         );
 
         //TRANSPORT RINGS
-        tag(JSGTBlockTags.RINGS_GOAULD_LINKABLE).add(JSGTBlocks.RINGS_CP_GOAULD.get());
-        tag(JSGTBlockTags.RINGS_ORI_LINKABLE).add(JSGTBlocks.RINGS_CP_ORI.get());
-        tag(JSGTBlockTags.RINGS_ANCIENT_LINKABLE).add(JSGTBlocks.RINGS_CP_ANCIENT.get());
+        tag(JSGTBlockTags.RINGS_GOAULD_LINKABLE).add(key(JSGTBlocks.RINGS_CP_GOAULD.get()));
+        tag(JSGTBlockTags.RINGS_ORI_LINKABLE).add(key(JSGTBlocks.RINGS_CP_ORI.get()));
+        tag(JSGTBlockTags.RINGS_ANCIENT_LINKABLE).add(key(JSGTBlocks.RINGS_CP_ANCIENT.get()));
 
         tag(JSGTBlockTags.RINGS_BLOCK).add(
-                JSGTBlocks.RINGS_GOAULD.get(),
-                JSGTBlocks.RINGS_ORI.get(),
-                JSGTBlocks.RINGS_ANCIENT.get()
+                key(JSGTBlocks.RINGS_GOAULD.get()),
+                key(JSGTBlocks.RINGS_ORI.get()),
+                key(JSGTBlocks.RINGS_ANCIENT.get())
         );
 
         //TRANSPORT RINGS CONTROLLERS
-        tag(JSGTBlockTags.PANEL_GOAULD_LINKABLE).add(JSGTBlocks.RINGS_GOAULD.get());
-        tag(JSGTBlockTags.PANEL_ORI_LINKABLE).add(JSGTBlocks.RINGS_ORI.get());
-        tag(JSGTBlockTags.PANEL_ANCIENT_LINKABLE).add(JSGTBlocks.RINGS_ANCIENT.get());
+        tag(JSGTBlockTags.PANEL_GOAULD_LINKABLE).add(key(JSGTBlocks.RINGS_GOAULD.get()));
+        tag(JSGTBlockTags.PANEL_ORI_LINKABLE).add(key(JSGTBlocks.RINGS_ORI.get()));
+        tag(JSGTBlockTags.PANEL_ANCIENT_LINKABLE).add(key(JSGTBlocks.RINGS_ANCIENT.get()));
 
         tag(JSGTBlockTags.RINGS_CONTROLLER_BLOCK).add(
-                JSGTBlocks.RINGS_CP_GOAULD.get(),
-                JSGTBlocks.RINGS_CP_ORI.get(),
-                JSGTBlocks.RINGS_CP_ANCIENT.get()
+                key(JSGTBlocks.RINGS_CP_GOAULD.get()),
+                key(JSGTBlocks.RINGS_CP_ORI.get()),
+                key(JSGTBlocks.RINGS_CP_ANCIENT.get())
         );
 
         //CORE TAGS

@@ -8,7 +8,7 @@ import dev.tauri.jsgtransporters.client.screen.RingsGui;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.registration.IGuiHandlerRegistration;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import javax.annotation.Nonnull;
 
 @JeiPlugin
@@ -16,7 +16,7 @@ import javax.annotation.Nonnull;
 public final class JEIIntegration implements IModPlugin {
 
     @Override
-    public @Nonnull ResourceLocation getPluginUid() {
+    public @Nonnull Identifier getPluginUid() {
         return JSGMapping.rl(JSGTransporters.MOD_ID, "jei_plugin");
     }
 

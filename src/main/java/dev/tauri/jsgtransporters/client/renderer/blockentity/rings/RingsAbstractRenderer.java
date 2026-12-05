@@ -1,7 +1,18 @@
 package dev.tauri.jsgtransporters.client.renderer.blockentity.rings;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
+import dev.tauri.jsgcore.client.renderer.PoseUtil;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import dev.tauri.jsgcore.mapping.client.ClientMapping;
+import dev.tauri.jsgcore.client.renderer.shader.RenderTypes;
+import dev.tauri.jsgcore.client.renderer.SubmitBufferSource;
+import dev.tauri.jsgcore.client.renderer.IBufferSource;
 import com.mojang.math.Axis;
 import dev.tauri.jsgcore.client.renderer.LinkableRenderer;
 import dev.tauri.jsgcore.common.util.math.MathFunctionImpl;
@@ -10,14 +21,11 @@ import dev.tauri.jsgtransporters.common.blockentity.rings.RingsAbstractBE;
 import dev.tauri.jsgtransporters.common.state.renderer.RingsRendererState;
 import it.unimi.dsi.fastutil.Pair;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import org.jspecify.annotations.NonNull;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -28,13 +36,13 @@ import java.util.stream.Collectors;
 
 import static dev.tauri.jsgtransporters.common.blockentity.rings.RingsAbstractBE.RING_ANIMATION_LENGTH;
 
-public abstract class RingsAbstractRenderer<S extends RingsRendererState, T extends RingsAbstractBE> implements BlockEntityRenderer<T>, LinkableRenderer {
+public abstract class RingsAbstractRenderer<S extends RingsRendererState, T extends RingsAbstractBE> implements BlockEntityRenderer<T, RingsAbstractRenderer.RenderState>, LinkableRenderer {
     public RingsAbstractRenderer(BlockEntityRendererProvider.Context ignored) {
     }
 
     public T tileEntity;
     public PoseStack stack;
-    public MultiBufferSource source;
+    public IBufferSource source;
     public int combinedLight;
     public Level level;
     public float partialTicks;
@@ -48,8 +56,7 @@ public abstract class RingsAbstractRenderer<S extends RingsRendererState, T exte
     }
 
     @Override
-    @ParametersAreNonnullByDefault
-    public boolean shouldRenderOffScreen(T pBlockEntity) {
+    public boolean shouldRenderOffScreen() {
         return true;
     }
 
@@ -68,13 +75,13 @@ public abstract class RingsAbstractRenderer<S extends RingsRendererState, T exte
                 var pos = tileEntity.getBlockPos().offset(x, yOffset, z);
                 count++;
                 count2 += 2;
-                int light = LevelRenderer.getLightColor(level, pos);
-                blockSum += (LightTexture.block(light) * 2L);
-                skySum += LightTexture.sky(light);
+                int light = ClientMapping.getLightCoords(level, pos);
+                blockSum += (LightCoordsUtil.block(light) * 2L);
+                skySum += LightCoordsUtil.sky(light);
             }
         }
-        if (count == 0) return LightTexture.FULL_BRIGHT;
-        return LightTexture.pack((int) (blockSum / count2), (int) (skySum / count));
+        if (count == 0) return LightCoordsUtil.FULL_BRIGHT;
+        return LightCoordsUtil.pack((int) (blockSum / count2), (int) (skySum / count));
     }
 
     private final MathFunctionImpl START_FUNC = new MathFunctionImpl((x) -> {
@@ -103,9 +110,30 @@ public abstract class RingsAbstractRenderer<S extends RingsRendererState, T exte
     };
 
     @Override
+    public @NonNull RenderState createRenderState() {
+        return new RenderState();
+    }
+
+    @Override
+    @ParametersAreNonnullByDefault
+    public void extractRenderState(T be, RenderState state, float partialTick, Vec3 cameraPosition, @Nullable ModelFeatureRenderer.CrumblingOverlay breakProgress) {
+        BlockEntityRenderer.super.extractRenderState(be, state, partialTick, cameraPosition, breakProgress);
+        state.be = be;
+        state.partialTick = partialTick;
+    }
+
+    @Override
     @ParametersAreNonnullByDefault
     @SuppressWarnings("unchecked")
-    public void render(T pBlockEntity, float pPartialTick, PoseStack pPoseStack, MultiBufferSource pBuffer, int pPackedLight, int pPackedOverlay) {
+    public void submit(RenderState state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+        var buffer = new SubmitBufferSource(collector);
+        render((T) state.be, state.partialTick, poseStack, buffer, state.lightCoords, OverlayTexture.NO_OVERLAY);
+        buffer.flush(poseStack);
+    }
+
+    @ParametersAreNonnullByDefault
+    @SuppressWarnings("unchecked")
+    public void render(T pBlockEntity, float pPartialTick, PoseStack pPoseStack, IBufferSource pBuffer, int pPackedLight, int pPackedOverlay) {
         tileEntity = pBlockEntity;
         if (tileEntity.getRendererStateClient() == null) return;
         rendererState = (S) pBlockEntity.getRendererStateClient();
@@ -121,7 +149,6 @@ public abstract class RingsAbstractRenderer<S extends RingsRendererState, T exte
         stack.pushPose();
         stack.translate(0.5, 0.5, 0.5);
         stack.pushPose();
-        RenderSystem.enableDepthTest();
 
         // init topY and bottomY coordinate of each ring - used to calculate the white flash light effect
         var ringsPoints = new HashMap<Integer, Pair<Double, Double>>();
@@ -158,7 +185,6 @@ public abstract class RingsAbstractRenderer<S extends RingsRendererState, T exte
 
         stack.popPose();
         stack.popPose();
-        RenderSystem.disableDepthTest();
     }
 
 
@@ -245,7 +271,7 @@ public abstract class RingsAbstractRenderer<S extends RingsRendererState, T exte
         if (Minecraft.getInstance().player == null) return null;
         var pPos = Minecraft.getInstance().player.position();
         for (var v : WHITE_FLASH_VERTEXES) {
-            var pos = tileEntity.getBlockPos().getCenter().add(v.first().getX(), 0, v.first().getY());
+            var pos = Vec3.atCenterOf(tileEntity.getBlockPos()).add(v.first().getX(), 0, v.first().getY());
             var dist = pPos.distanceTo(pos);
             mapped.add(Pair.of(dist, v));
         }
@@ -255,15 +281,9 @@ public abstract class RingsAbstractRenderer<S extends RingsRendererState, T exte
         stack.translate(0, y - 0.25f, 0);
         stack.scale(1.65f, 1.5f, 1.65f);
 
-        RenderSystem.enableBlend();
-        RenderSystem.disableCull();
-        RenderSystem.enableDepthTest();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-
         for (var quad : sorted) {
             drawWhiteFlashQuad(quad.second().first(), quad.second().second());
         }
-        RenderSystem.disableBlend();
 
 
         stack.popPose();
@@ -289,11 +309,7 @@ public abstract class RingsAbstractRenderer<S extends RingsRendererState, T exte
      * Renders white circle inside the rings - teleport effect
      */
     private void drawWhiteFlashQuad(Vector2f start, Vector2f end) {
-        stack.pushPose();
-        var t = Tesselator.getInstance();
-        var matrix = stack.last().pose();
-        var b = t.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-
+        SubmitBufferSource.draw(source, stack, RenderTypes.COLOR, (matrix, b) -> {
         // bottom
         b.addVertex(matrix, start.x, -0.75f, start.y).setColor(1f, 1f, 1f, 0f);
         b.addVertex(matrix, end.x, -0.75f, end.y).setColor(1f, 1f, 1f, 0f);
@@ -311,9 +327,7 @@ public abstract class RingsAbstractRenderer<S extends RingsRendererState, T exte
         b.addVertex(matrix, end.x, 2 / 3f - 0.5f, end.y).setColor(1f, 1f, 1f, 1f);
         b.addVertex(matrix, end.x, 0.75f, end.y).setColor(1f, 1f, 1f, 0f);
         b.addVertex(matrix, start.x, 0.75f, start.y).setColor(1f, 1f, 1f, 0f);
-
-        BufferUploader.drawWithShader(b.buildOrThrow());
-        stack.popPose();
+        });
     }
 
     /**
@@ -328,19 +342,12 @@ public abstract class RingsAbstractRenderer<S extends RingsRendererState, T exte
 
         stack.pushPose();
         var playerRot = p.getViewYRot(partialTicks);
-        stack.mulPose(Axis.YN.rotationDegrees(playerRot));
+        PoseUtil.rotate(stack, Axis.YN.rotationDegrees(playerRot));
         for (int i = 0; i < 2; i++) {
             stack.pushPose();
             if (i == 1)
-                stack.mulPose(Axis.YP.rotationDegrees(180));
-            RenderSystem.enableBlend();
-            RenderSystem.enableDepthTest();
-            RenderSystem.disableCull();
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
-            var t = Tesselator.getInstance();
-            var matrix = stack.last().pose();
-            var b = t.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-
+                PoseUtil.rotate(stack, Axis.YP.rotationDegrees(180));
+            SubmitBufferSource.draw(source, stack, RenderTypes.COLOR, (matrix, b) -> {
             // between rings
             b.addVertex(matrix, ringPointBottom.getX() - 1f, ringPointBottom.getY(), 0).setColor(1f, 1f, 1f, 1f);
             b.addVertex(matrix, ringPointTop.getX() - 1f, ringPointTop.getY(), 0).setColor(1f, 1f, 1f, 1f);
@@ -356,11 +363,14 @@ public abstract class RingsAbstractRenderer<S extends RingsRendererState, T exte
             var ringPointTopExt = new Vector2f(ringPointTop.getX() * length, (float) (ringPointTop.getY() + (ringPointTop.getY() - y) * (coef * 1.5f - 0.5f)));
             b.addVertex(matrix, ringPointTopExt.getX(), ringPointTopExt.getY(), 0).setColor(1f, 1f, 1f, 0f);
             b.addVertex(matrix, ringPointBottomExt.getX(), ringPointBottomExt.getY(), 0).setColor(1f, 1f, 1f, 0f);
-
-            BufferUploader.drawWithShader(b.buildOrThrow());
-            RenderSystem.disableBlend();
+            });
             stack.popPose();
         }
         stack.popPose();
+    }
+
+    public static class RenderState extends BlockEntityRenderState {
+        protected RingsAbstractBE be;
+        protected float partialTick;
     }
 }

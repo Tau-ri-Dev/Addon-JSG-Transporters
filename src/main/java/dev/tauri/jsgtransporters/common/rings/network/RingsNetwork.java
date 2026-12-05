@@ -1,31 +1,39 @@
 package dev.tauri.jsgtransporters.common.rings.network;
 
+import net.minecraft.world.phys.Vec3;
+import java.util.function.Supplier;
+import java.util.function.Function;
+import net.minecraft.world.level.storage.SavedDataStorage;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.resources.Identifier;
+import dev.tauri.jsgcore.mapping.JSGMapping;
 import dev.tauri.jsgcore.common.config.json.dimension.JSGDimensionConfig;
 import dev.tauri.jsgcore.common.symbol.SymbolType;
 import dev.tauri.jsgtransporters.JSGTransporters;
 import dev.tauri.jsgtransporters.common.config.JSGTConfig;
 import io.netty.buffer.ByteBuf;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.storage.DimensionDataStorage;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.*;
 
 public class RingsNetwork extends SavedData {
     public static RingsNetwork INSTANCE = new RingsNetwork();
-    public static final String DATA_NAME = JSGTransporters.MOD_ID + "_transport_rings";
+    public static final Identifier DATA_NAME = JSGMapping.rl(JSGTransporters.MOD_ID, "transport_rings");
 
-    public void register(@Nonnull DimensionDataStorage storage) {
+    public static SavedDataType<RingsNetwork> createType(Supplier<RingsNetwork> constructor, Function<CompoundTag, RingsNetwork> loader) {
+        return new SavedDataType<>(DATA_NAME, constructor, CompoundTag.CODEC.xmap(loader, network -> network.save(new CompoundTag())));
+    }
+
+    public void register(@Nonnull SavedDataStorage storage) {
         INSTANCE = this;
-        storage.computeIfAbsent(new Factory<>(() -> INSTANCE, (tag, registries) -> INSTANCE.load(tag, registries), null), DATA_NAME);
+        storage.computeIfAbsent(createType(() -> INSTANCE, INSTANCE::load));
     }
 
     public RingsNetwork() {
@@ -113,8 +121,8 @@ public class RingsNetwork extends SavedData {
 
     public boolean isOutOfRange(RingsPos outgoing, RingsPos incoming, boolean hasDimUpgrade) {
         if (outgoing == null || incoming == null) return true;
-        var pos = outgoing.ringsPos.getCenter().add(0, -outgoing.ringsPos.getCenter().y(), 0);
-        var targetPos = incoming.ringsPos.getCenter().add(0, -incoming.ringsPos.getCenter().y(), 0);
+        var pos = Vec3.atCenterOf(outgoing.ringsPos).add(0, -Vec3.atCenterOf(outgoing.ringsPos).y(), 0);
+        var targetPos = Vec3.atCenterOf(incoming.ringsPos).add(0, -Vec3.atCenterOf(incoming.ringsPos).y(), 0);
         var dim = outgoing.dimension;
         var targetDim = incoming.dimension;
 
@@ -156,38 +164,36 @@ public class RingsNetwork extends SavedData {
     // ---------------------------------------------------------------------------------------------------------
     // Reading and writing
 
-    public RingsNetwork load(CompoundTag compound, HolderLookup.Provider registries) {
+    public RingsNetwork load(CompoundTag compound) {
         // create new - clear old data
-        INSTANCE.fromNBT(compound, registries);
+        INSTANCE.fromNBT(compound);
         return INSTANCE;
     }
 
-    public void fromNBT(CompoundTag compound, HolderLookup.Provider registries) {
+    public void fromNBT(CompoundTag compound) {
         RINGS_MAP_BY_POS.clear();
         RINGS_MAP_BY_ADDRESS.clear();
-        ListTag ringsTagList = compound.getList("rings", Tag.TAG_COMPOUND);
+        ListTag ringsTagList = compound.getListOrEmpty("rings");
 
         for (Tag ringsTag : ringsTagList) {
             CompoundTag ringsCompound = (CompoundTag) ringsTag;
 
-            RingsPos ringsPos = new RingsPos(registries, ringsCompound.getCompound("pos"));
-            var tagMap = ringsCompound.getList("addressMap", Tag.TAG_COMPOUND);
+            RingsPos ringsPos = new RingsPos(ringsCompound.getCompoundOrEmpty("pos"));
+            var tagMap = ringsCompound.getListOrEmpty("addressMap");
             for (var addressTag : tagMap) {
                 putRings(new RingsAddress((CompoundTag) addressTag), ringsPos);
             }
         }
     }
 
-    @Override
-    @ParametersAreNonnullByDefault
     @Nonnull
-    public CompoundTag save(CompoundTag compound, HolderLookup.Provider registries) {
+    public CompoundTag save(@Nonnull CompoundTag compound) {
         JSGTransporters.logger.info("Saving RINGS NETWORK: Started");
         ListTag ringsTagList = new ListTag();
 
         for (var rings : RINGS_MAP_BY_POS.entrySet()) {
             var ringsTag = new CompoundTag();
-            ringsTag.put("pos", rings.getKey().serializeNBT(registries));
+            ringsTag.put("pos", rings.getKey().serializeNBT());
             var mapList = new ListTag();
             for (var address : rings.getValue().entrySet()) {
                 mapList.add(address.getValue().serializeNBT());

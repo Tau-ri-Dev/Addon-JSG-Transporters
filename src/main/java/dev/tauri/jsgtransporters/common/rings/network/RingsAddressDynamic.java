@@ -130,7 +130,7 @@ public class RingsAddressDynamic extends RingsAddress {
 
     @Override
     public void deserializeNBT(CompoundTag compound) {
-        addressSize = compound.getInt("size");
+        addressSize = compound.getIntOr("size", 0);
 
         super.deserializeNBT(compound);
     }

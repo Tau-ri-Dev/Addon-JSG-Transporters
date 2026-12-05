@@ -1,5 +1,6 @@
 package dev.tauri.jsgtransporters.client.renderer.blockentity.controller;
 
+import dev.tauri.jsgcore.client.renderer.PoseUtil;
 import com.mojang.math.Axis;
 import dev.tauri.jsgcore.common.blockstate.JSGProperties;
 import dev.tauri.jsgcore.common.raycaster.Raycaster;
@@ -26,18 +27,18 @@ public class RingsOriCPRenderer extends AbstractRingsCPRenderer<RingsOriCPRender
         switch (rotation) {
             case WEST:
                 stack.translate(0.97, 0.5, 0.51);
-                stack.mulPose(Axis.YP.rotationDegrees(270));
+                PoseUtil.rotate(stack, Axis.YP.rotationDegrees(270));
                 break;
             case SOUTH:
                 stack.translate(0.5, 0.5, 0.03);
                 break;
             case NORTH:
                 stack.translate(0.5, 0.5, 0.97);
-                stack.mulPose(Axis.YP.rotationDegrees(180));
+                PoseUtil.rotate(stack, Axis.YP.rotationDegrees(180));
                 break;
             case EAST:
                 stack.translate(0.03, 0.5, 0.49);
-                stack.mulPose(Axis.YP.rotationDegrees(90));
+                PoseUtil.rotate(stack, Axis.YP.rotationDegrees(90));
                 break;
             default:
                 break;

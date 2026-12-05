@@ -1,5 +1,8 @@
 package dev.tauri.jsgtransporters.common.inventory;
 
+import dev.tauri.jsgcore.common.helper.ItemEnergyHelper;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.minecraft.world.inventory.ContainerInput;
 import dev.tauri.jsgcore.client.screen.tab.OpenTabHolderInterface;
 import dev.tauri.jsgcore.client.screen.util.ContainerHelper;
 import dev.tauri.jsgcore.common.forgeutil.SlotHandler;
@@ -18,13 +21,10 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerListener;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nonnull;
@@ -52,7 +52,7 @@ public class RingsContainer extends JSGContainer implements OpenTabHolderInterfa
         this.ringsTile = rings;
         this.hasCreative = playerInventory.player.isCreative();
         this.pos = ringsTile.getBlockPos();
-        IItemHandler itemHandler = ringsTile.getItemHandler();
+        var itemHandler = ringsTile.getItemHandler();
 
         for (int col = 0; col < 4; col++) {
             addSlot(new SlotHandler(itemHandler, col, 9 + 18 * col, 27));
@@ -119,11 +119,11 @@ public class RingsContainer extends JSGContainer implements OpenTabHolderInterfa
             var biomeSlotId = 7 + SymbolType.values(JSGTSymbolUsages.RINGS.get()).size();
             var addressSlots = openedSlots.stream().filter(slot -> (
                     slot >= 7 && slot <= (6 + SymbolType.values(JSGTSymbolUsages.RINGS.get()).size())
-                            && ringsTile.getItemHandler().isItemValid(slot, stack) && !getSlot(slot).hasItem()
+                            && ringsTile.getItemHandler().isValid(slot, ItemResource.of(stack)) && !getSlot(slot).hasItem()
             )).toList();
 
             // Capacitors
-            if (stack.is(JSGTItemTags.RINGS_ENERGY_CRYSTALS) && stack.getCapability(Capabilities.EnergyStorage.ITEM) != null) {
+            if (stack.is(JSGTItemTags.RINGS_ENERGY_CRYSTALS) && ItemEnergyHelper.getStorage(stack) != null) {
                 for (int i = 4; i < 7; i++) {
                     if (!getSlot(i).hasItem() && getSlot(i).mayPlace(stack)) {
                         ItemStack stack1 = stack.copy();
@@ -163,7 +163,7 @@ public class RingsContainer extends JSGContainer implements OpenTabHolderInterfa
             }
 
             // Biome override blocks
-            else if (openedSlots.contains(biomeSlotId) && ringsTile.getItemHandler().isItemValid(biomeSlotId, stack)) {
+            else if (openedSlots.contains(biomeSlotId) && ringsTile.getItemHandler().isValid(biomeSlotId, ItemResource.of(stack))) {
                 if (!getSlot(biomeSlotId).hasItem()) {
                     ItemStack stack1 = stack.copy();
                     stack1.setCount(1);
@@ -184,7 +184,7 @@ public class RingsContainer extends JSGContainer implements OpenTabHolderInterfa
 
     @Override
     @ParametersAreNonnullByDefault
-    public void clicked(int slotId, int dragType, ClickType clickTypeIn, Player player) {
+    public void clicked(int slotId, int dragType, ContainerInput clickTypeIn, Player player) {
         try {
             if (slotId >= 0 && slotId < slots.size() && !CreativeItemsChecker.canInteractWith(getSlot(slotId).getItem(), hasCreative))
                 return;

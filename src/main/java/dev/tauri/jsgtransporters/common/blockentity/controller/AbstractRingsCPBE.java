@@ -1,5 +1,7 @@
 package dev.tauri.jsgtransporters.common.blockentity.controller;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import dev.tauri.jsgcore.common.blockentity.*;
 import dev.tauri.jsgcore.common.entity.ScheduledTask;
 import dev.tauri.jsgcore.common.entity.ScheduledTaskType;
@@ -125,7 +127,7 @@ public abstract class AbstractRingsCPBE extends BlockEntity implements ILinkable
 
     @Override
     public void sendState(StateType type, State state) {
-        if (Objects.requireNonNull(getLevel()).isClientSide) {
+        if (Objects.requireNonNull(getLevel()).isClientSide()) {
             return;
         }
         if (targetPoint != null) {
@@ -139,7 +141,7 @@ public abstract class AbstractRingsCPBE extends BlockEntity implements ILinkable
 
     @Override
     public void onLoad() {
-        if (!Objects.requireNonNull(getLevel()).isClientSide) {
+        if (!Objects.requireNonNull(getLevel()).isClientSide()) {
             var pos = getBlockPos();
             this.targetPoint = new TargetPoint(pos.getX(), pos.getY(), pos.getZ(), 512, Objects.requireNonNull(getLevel()).dimension());
         }
@@ -156,22 +158,19 @@ public abstract class AbstractRingsCPBE extends BlockEntity implements ILinkable
     // NBT
 
     @Override
-    @ParametersAreNonnullByDefault
-    public void saveAdditional(CompoundTag compound, net.minecraft.core.HolderLookup.Provider registries) {
+    public void saveAdditional(ValueOutput compound) {
         if (isLinked(true))
             compound.putLong("linkedPos", linkedPos.asLong());
 
-        compound.put("scheduledTasks", ScheduledTask.serializeList(scheduledTasks));
-        super.saveAdditional(compound, registries);
+        compound.store("scheduledTasks", CompoundTag.CODEC, ScheduledTask.serializeList(scheduledTasks));
+        super.saveAdditional(compound);
     }
 
     @Override
-    @ParametersAreNonnullByDefault
-    protected void loadAdditional(CompoundTag compound, net.minecraft.core.HolderLookup.Provider registries) {
-        if (compound.contains("linkedPos"))
-            linkedPos = BlockPos.of(compound.getLong("linkedPos"));
-        ScheduledTask.deserializeList(compound.getCompound("scheduledTasks"), scheduledTasks, this);
-        super.loadAdditional(compound, registries);
+    protected void loadAdditional(ValueInput compound) {
+        compound.getLong("linkedPos").ifPresent(value -> linkedPos = BlockPos.of(value));
+        ScheduledTask.deserializeList(compound.read("scheduledTasks", CompoundTag.CODEC).orElseGet(CompoundTag::new), scheduledTasks, this);
+        super.loadAdditional(compound);
     }
 
     public abstract RingsControlPanelRendererState getRendererStateClient();
@@ -182,7 +181,7 @@ public abstract class AbstractRingsCPBE extends BlockEntity implements ILinkable
         busy = true;
         var result = getLinkedDevice().addSymbolToAddress(symbol);
         if (result != null && !result.ok() && player != null)
-            player.displayClientMessage(result.component(), true);
+            player.sendOverlayMessage(result.component());
         addTask(new ScheduledTask(JSGTScheduledTaskTypes.RINGS_SYMBOL_DEACTIVATE, 10));
         if (symbol.origin())
             JSGSoundHelper.playSoundEvent(level, getBlockPos(), JSGTSoundEvents.RINGS_CONTROL_PANEL_BUTTON_DIAL);

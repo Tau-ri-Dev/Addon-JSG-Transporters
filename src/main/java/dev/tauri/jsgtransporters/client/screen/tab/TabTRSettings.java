@@ -1,9 +1,13 @@
 package dev.tauri.jsgtransporters.client.screen.tab;
 
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import dev.tauri.jsgcore.client.screen.tab.tabs.Tab;
 import dev.tauri.jsgcore.client.screen.widget.base.JSGTextField;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 public class TabTRSettings extends Tab {
@@ -48,7 +52,7 @@ public class TabTRSettings extends Tab {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY) {
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         if (!isVisible()) return;
         tryToUpdateInputs();
         super.render(graphics, mouseX, mouseY);
@@ -57,31 +61,31 @@ public class TabTRSettings extends Tab {
         int x = guiLeft + currentOffsetX + 15;
         nameTextField.setX(x);
         nameTextField.setY(y + boxHeight);
-        nameTextField.render(graphics, mouseX, mouseY, 0);
-        graphics.drawString(Minecraft.getInstance().font, Component.translatable("gui.jsg_transporters.rings_name").getString(), x, y, 4210752, false);
+        nameTextField.extractRenderState(graphics, mouseX, mouseY, 0);
+        graphics.text(Minecraft.getInstance().font, Component.translatable("gui.jsg_transporters.rings_name").getString(), x, y, 0xFF404040, false);
 
         y += 22;
         distanceTextField.setX(x);
         distanceTextField.setY(y + boxHeight);
-        distanceTextField.render(graphics, mouseX, mouseY, 0);
-        graphics.drawString(Minecraft.getInstance().font, Component.translatable("gui.jsg_transporters.rings_distance").getString(), x, y, 4210752, false);
+        distanceTextField.extractRenderState(graphics, mouseX, mouseY, 0);
+        graphics.text(Minecraft.getInstance().font, Component.translatable("gui.jsg_transporters.rings_distance").getString(), x, y, 0xFF404040, false);
     }
 
     @Override
     public void mouseClicked(int mouseX, int mouseY, int mouseButton) {
-        nameTextField.mouseClicked(mouseX, mouseY, mouseButton);
-        distanceTextField.mouseClicked(mouseX, mouseY, mouseButton);
+        nameTextField.mouseClicked(new MouseButtonEvent(mouseX, mouseY, new MouseButtonInfo(mouseButton, 0)), false);
+        distanceTextField.mouseClicked(new MouseButtonEvent(mouseX, mouseY, new MouseButtonInfo(mouseButton, 0)), false);
     }
 
     @Override
     public boolean keyTyped(char typedChar, int keyCode) {
         if (nameTextField.isFocused()) {
-            nameTextField.keyPressed(typedChar, keyCode, 0);
+            nameTextField.keyPressed(new KeyEvent(typedChar, keyCode, 0));
             keyTyped = true;
             return true;
         }
         if (distanceTextField.isFocused()) {
-            distanceTextField.keyPressed(typedChar, keyCode, 0);
+            distanceTextField.keyPressed(new KeyEvent(typedChar, keyCode, 0));
             keyTyped = true;
             return true;
         }
@@ -91,11 +95,11 @@ public class TabTRSettings extends Tab {
 
     @Override
     public boolean charTyped(char typedChar, int keyCode) {
-        if (nameTextField.charTyped(typedChar, keyCode)) {
+        if (nameTextField.charTyped(new CharacterEvent(typedChar))) {
             keyTyped = true;
             return true;
         }
-        if (distanceTextField.charTyped(typedChar, keyCode)) {
+        if (distanceTextField.charTyped(new CharacterEvent(typedChar))) {
             keyTyped = true;
             return true;
         }

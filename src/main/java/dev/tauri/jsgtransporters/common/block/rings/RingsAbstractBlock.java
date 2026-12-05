@@ -1,5 +1,9 @@
 package dev.tauri.jsgtransporters.common.block.rings;
 
+import dev.tauri.jsgcore.mapping.CommonMapping;
+import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.server.level.ServerLevel;
 import dev.tauri.jsgcore.common.block.TickableBEBlock;
 import dev.tauri.jsgcore.common.block.util.IItemBlock;
 import dev.tauri.jsgcore.common.blockstate.JSGProperties;
@@ -17,7 +21,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -45,10 +48,9 @@ import java.util.function.Supplier;
 
 public abstract class RingsAbstractBlock extends TickableBEBlock implements ITabbedItem, IItemBlock {
 
-    public static final Properties RINGS_BASE_PROPS = Properties.of()
+    public static final Properties RINGS_BASE_PROPS = CommonMapping.viewBlocking(Properties.of()
             .strength(2.5f, 30f)
-            .isRedstoneConductor((BlockState state, BlockGetter getter, BlockPos pos) -> true)
-            .isViewBlocking((BlockState state, BlockGetter getter, BlockPos pos) -> true)
+            .isRedstoneConductor((BlockState state, BlockGetter getter, BlockPos pos) -> true))
             .noOcclusion()
             .isRedstoneConductor((BlockState state, BlockGetter getter, BlockPos pos) -> true)
             .requiresCorrectToolForDrops()
@@ -81,7 +83,7 @@ public abstract class RingsAbstractBlock extends TickableBEBlock implements ITab
 
     @Override
     @ParametersAreNonnullByDefault
-    public void wasExploded(Level level, BlockPos pos, Explosion explosion) {
+    public void wasExploded(ServerLevel level, BlockPos pos, Explosion explosion) {
         super.wasExploded(level, pos, explosion);
         if (!level.isClientSide()) {
             BlockEntity blockEntity = level.getBlockEntity(pos);
@@ -94,17 +96,17 @@ public abstract class RingsAbstractBlock extends TickableBEBlock implements ITab
     @Nonnull
     @Override
     @ParametersAreNonnullByDefault
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
         if (!level.isClientSide()) {
             var be = level.getBlockEntity(pos);
             if (be instanceof RingsAbstractBE rings) {
                 if (player instanceof ServerPlayer sp) {
                     sp.openMenu(new SimpleMenuProvider((id, pInv, p) -> new RingsContainer(id, pInv, rings), Component.empty()), pos);
                 }
-                return ItemInteractionResult.SUCCESS;
+                return InteractionResult.SUCCESS;
             }
         }
-        return ItemInteractionResult.FAIL;
+        return InteractionResult.FAIL;
     }
 
     @Override
@@ -142,7 +144,7 @@ public abstract class RingsAbstractBlock extends TickableBEBlock implements ITab
     @ParametersAreNonnullByDefault
     public void setPlacedBy(Level level, BlockPos blockPos, BlockState blockState, @Nullable LivingEntity livingEntity, ItemStack itemStack) {
         super.setPlacedBy(level, blockPos, blockState, livingEntity, itemStack);
-        if (level.isClientSide) return;
+        if (level.isClientSide()) return;
         BlockEntity e = level.getBlockEntity(blockPos);
         if (e instanceof RingsAbstractBE be) {
             be.updateContainerItemsByItemStack(itemStack);
@@ -153,8 +155,8 @@ public abstract class RingsAbstractBlock extends TickableBEBlock implements ITab
 
     @Override
     @ParametersAreNonnullByDefault
-    public void neighborChanged(BlockState pState, Level pLevel, BlockPos pPos, Block pBlock, BlockPos pFromPos, boolean pIsMoving) {
-        if (!pLevel.isClientSide) {
+    public void neighborChanged(BlockState pState, Level pLevel, BlockPos pPos, Block pBlock, @Nullable Orientation pOrientation, boolean pIsMoving) {
+        if (!pLevel.isClientSide()) {
             if (pLevel.getBlockEntity(pPos) instanceof RingsAbstractBE rings) {
                 rings.updateRedstonePower(pLevel.hasNeighborSignal(pPos));
             }

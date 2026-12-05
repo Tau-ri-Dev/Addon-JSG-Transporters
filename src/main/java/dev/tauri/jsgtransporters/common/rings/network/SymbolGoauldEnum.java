@@ -16,7 +16,7 @@ import dev.tauri.jsgtransporters.common.registry.JSGTBlocks;
 import dev.tauri.jsgtransporters.common.registry.JSGTItems;
 import dev.tauri.jsgtransporters.common.registry.JSGTSymbolTypes;
 import dev.tauri.jsgtransporters.common.registry.JSGTSymbolUsages;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 
@@ -39,8 +39,8 @@ public enum SymbolGoauldEnum implements SymbolInterface {
 
     public final String englishName;
     public final String translationKey;
-    public final ResourceLocation iconResource;
-    public final ResourceLocation modelResource;
+    public final Identifier iconResource;
+    public final Identifier modelResource;
 
     SymbolGoauldEnum(int id, int angleIndex, String englishName) {
         this.id = id;
@@ -87,12 +87,12 @@ public enum SymbolGoauldEnum implements SymbolInterface {
     }
 
     @Override
-    public ResourceLocation getIconResource(@Nullable PointOfOrigin pointOfOrigin) {
+    public Identifier getIconResource(@Nullable PointOfOrigin pointOfOrigin) {
         return iconResource;
     }
 
     @Override
-    public ResourceLocation getModelResource(IPointOfOriginType iPointOfOriginType, @Nullable PointOfOrigin pointOfOrigin, String s) {
+    public Identifier getModelResource(IPointOfOriginType iPointOfOriginType, @Nullable PointOfOrigin pointOfOrigin, String s) {
         return modelResource;
     }
 

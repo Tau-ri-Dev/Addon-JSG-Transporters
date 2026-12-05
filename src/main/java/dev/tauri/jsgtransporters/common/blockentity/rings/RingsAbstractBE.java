@@ -9,6 +9,7 @@ import dev.tauri.jsgcore.common.config.ingame.option.ConfigOptionsHolder;
 import dev.tauri.jsgcore.common.config.json.dimension.JSGDimensionConfig;
 import dev.tauri.jsgcore.common.entity.*;
 import dev.tauri.jsgcore.common.helper.BlockPosHelper;
+import dev.tauri.jsgcore.common.helper.ItemEnergyHelper;
 import dev.tauri.jsgcore.common.helper.LinkingHelper;
 import dev.tauri.jsgcore.common.integration.ComputerDeviceHolder;
 import dev.tauri.jsgcore.common.integration.ComputerDeviceProvider;
@@ -54,6 +55,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
@@ -66,9 +68,13 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.energy.IEnergyStorage;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.transfer.item.ItemResource;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -90,9 +96,10 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
 
     protected final JSGItemStackHandler inventory = new JSGItemStackHandler(11) {
         @Override
-        public boolean isItemValid(int slot, ItemStack stack) {
+        public boolean isValid(int slot, ItemResource resource) {
+            var stack = resource.toStack();
             Item item = stack.getItem();
-            boolean isItemCapacitor = stack.is(JSGTItemTags.RINGS_ENERGY_CRYSTALS) && stack.getCapability(Capabilities.EnergyStorage.ITEM) != null;
+            boolean isItemCapacitor = stack.is(JSGTItemTags.RINGS_ENERGY_CRYSTALS) && ItemEnergyHelper.getStorage(stack) != null;
             return switch (slot) {
                 case 0, 1, 2, 3 ->
                         RingsUpgradeEnum.contains(item) && !hasUpgrade(item) && RingsUpgradeEnum.valueOf(item).slot == slot;
@@ -106,13 +113,14 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
         }
 
         @Override
-        protected int getStackLimit(int slot, @Nonnull ItemStack stack) {
+        protected int getCapacity(int slot, ItemResource resource) {
             return 1;
         }
 
         @Override
-        protected void onContentsChanged(int slot) {
-            super.onContentsChanged(slot);
+        protected void onContentsChanged(int slot, ItemStack previousContents) {
+            super.onContentsChanged(slot, previousContents);
+            if (getLevel() == null || getLevel().isClientSide()) return;
 
             switch (slot) {
                 case 4:
@@ -228,10 +236,8 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
             energyStorage.clearStorages();
 
             for (int i = 4; i < 7; i++) {
-                ItemStack stack = inventory.getStackInSlot(i);
-
-                if (!stack.isEmpty()) {
-                    IEnergyStorage capCapability = stack.getCapability(Capabilities.EnergyStorage.ITEM);
+                if (!inventory.getStackInSlot(i).isEmpty()) {
+                    var capCapability = ItemEnergyHelper.getStorage(inventory, i);
                     if (capCapability != null) {
                         energyStorage.addStorage(capCapability);
                     }
@@ -245,7 +251,7 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
     protected boolean isRSPowered;
 
     public void updateRedstonePower(boolean power) {
-        if (getLevel() == null || getLevel().isClientSide) return;
+        if (getLevel() == null || getLevel().isClientSide()) return;
         if (isRSPowered == power) return;
         isRSPowered = power;
         if (power) {
@@ -303,7 +309,7 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
     public void onLoad() {
         var pos = getBlockPos();
         if (level != null) {
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 this.targetPoint = new TargetPoint(pos.getX(), pos.getY(), pos.getZ(), 512, Objects.requireNonNull(getLevel()).dimension());
 
                 tryRegenerateRingsIfNeeded();
@@ -321,8 +327,8 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
     public void regenerateRings() {
         var world = getLevel();
         if (world == null) return;
-        if (world.isClientSide) return;
-        JSGTransporters.logger.info("Regenerating rings at {} in {}", getBlockPos(), world.dimension().location());
+        if (world.isClientSide()) return;
+        JSGTransporters.logger.info("Regenerating rings at {} in {}", getBlockPos(), world.dimension().identifier());
         generateAddresses(true);
         updateLinkStatus();
         setChanged();
@@ -344,7 +350,7 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
     public void tick(@Nonnull Level level) {
         // Scheduled tasks
         ScheduledTask.iterate(scheduledTasks, getTime());
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             if (!addedToNetwork) {
                 addedToNetwork = true;
                 getDeviceHolder().connectToWirelessNetwork();
@@ -433,7 +439,7 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
             RingsNetwork.INSTANCE.removeRings(ringsPos);
         var level = getLevel();
         if (level == null) return;
-        Random random = new Random(getBlockPos().hashCode() * 31L + level.dimension().location().hashCode());
+        Random random = new Random(getBlockPos().hashCode() * 31L + level.dimension().identifier().hashCode());
 
         for (var symbolType : SymbolType.values(JSGTSymbolUsages.RINGS.get())) {
             var address = getRingsAddress(symbolType);
@@ -519,9 +525,9 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
                 context.putBoolean("playEnd", true);
                 addTask(new ScheduledTask(task, (int) (4.37 * 20), context));
             } else {
-                if (context.getBoolean("playEnd")) {
+                if (context.getBooleanOr("playEnd", false)) {
                     JSGSoundHelper.playSoundEvent(level, getCenterTransportPos(), JSGTSoundEvents.RINGS_TRANSPORT_END);
-                } else if (context.getBoolean("start")) {
+                } else if (context.getBooleanOr("start", false)) {
                     rendererState.startAnimation(level.getGameTime());
                     setChanged();
                     getAndSendState(CoreStateTypes.RENDERER_STATE.get());
@@ -542,25 +548,25 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
                         addTask(new ScheduledTask(task, 45 + ((offset > 0 ? (2 - i) : i) * 8), context));
                     }
                     return;
-                } else if (context.getBoolean("end")) {
-                    ChunkManager.unforceChunk((ServerLevel) level, new ChunkPos(getBlockPos()));
+                } else if (context.getBooleanOr("end", false)) {
+                    ChunkManager.unforceChunk((ServerLevel) level, ChunkPos.containing(getBlockPos()));
                     busy = false;
                     targetRings = null;
                     return;
-                } else if (context.getBoolean("tp") && context.contains("index")) {
+                } else if (context.getBooleanOr("tp", false) && context.contains("index")) {
                     if (targetRings == null) return;
-                    teleportVolumes(context.getInt("index"), context.getBoolean("isLast"));
+                    teleportVolumes(context.getIntOr("index", 0), context.getBooleanOr("isLast", false));
                     return;
                 }
             }
         } else if (task == JSGTScheduledTaskTypes.RINGS_SOLID_BLOCKS.get()) {
-            setBorderBlocks(context.getBoolean("clear"), false);
+            setBorderBlocks(context.getBooleanOr("clear", false), false);
         } else if (task == CoreScheduledTasks.GIVE_PAGE.get()) {
             if (pageSlotId < 7) return;
 
             var i = 7;
             for (var symbolType : SymbolType.values(JSGTSymbolUsages.RINGS.get())) {
-                if (!getItemHandler().getStackInSlot(i).isEmpty()) {
+                if (!inventory.getStackInSlot(i).isEmpty()) {
                     var stack = getAddressPage(symbolType, new int[]{1, 2, 3, 4, 9});
                     inventory.setStackInSlot(i, stack);
                     break;
@@ -592,7 +598,7 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
                     }
                     if (!state.canBeReplaced()) return false;
                     if (simulate) continue;
-                    var ctx = new BlockPlaceContext(level, null, InteractionHand.MAIN_HAND, ItemStack.EMPTY, new BlockHitResult(pos.getCenter(), Direction.UP, pos, false));
+                    var ctx = new BlockPlaceContext(level, null, InteractionHand.MAIN_HAND, ItemStack.EMPTY, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
                     var stateNew = CoreBlocks.INVISIBLE_BLOCK.get().getStateForPlacement(ctx);
                     if (stateNew == null) stateNew = CoreBlocks.INVISIBLE_BLOCK.get().defaultBlockState();
                     level.setBlock(pos, stateNew, 3);
@@ -606,7 +612,7 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
     public void sendState(StateType type, State state) {
         var level = getLevel();
         if (level == null) return;
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return;
         }
         if (targetPoint != null) {
@@ -687,21 +693,21 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
     // NBT
     @Override
     @ParametersAreNonnullByDefault
-    public void saveAdditional(CompoundTag compound, net.minecraft.core.HolderLookup.Provider registries) {
+    public void saveAdditional(ValueOutput compound) {
         for (var address : addressMap.values()) {
-            compound.put("address_" + address.getSymbolType(), address.serializeNBT());
+            compound.store("address_" + address.getSymbolType(), CompoundTag.CODEC, address.serializeNBT());
         }
         if (isLinked(true))
             compound.putLong("linkedPos", linkedPos.asLong());
         compound.putBoolean("busy", busy);
         compound.putBoolean("needRegenerate", needRegenerate);
         if (targetRings != null)
-            compound.put("targetRings", targetRings.serializeNBT(registries));
-        compound.put("scheduledTasks", ScheduledTask.serializeList(scheduledTasks));
+            compound.store("targetRings", CompoundTag.CODEC, targetRings.serializeNBT());
+        compound.store("scheduledTasks", CompoundTag.CODEC, ScheduledTask.serializeList(scheduledTasks));
 
-        compound.put("config", getConfig().serializeNBT());
-        compound.put("itemHandler", inventory.serializeNBT(registries));
-        compound.put("energyStorage", energyStorage.serializeNBT(registries));
+        compound.store("config", CompoundTag.CODEC, getConfig().serializeNBT());
+        inventory.serialize(compound.child("itemHandler"));
+        compound.store("energyStorage", CompoundTag.CODEC, energyStorage.serializeNBT());
         compound.putInt("verticalOffset", verticalOffset);
 
         if (energyToOperate != null) {
@@ -711,39 +717,34 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
 
         compound.putBoolean("isRSPowered", isRSPowered);
         if (lastDialedAddress != null)
-            compound.put("lastDialedAddress", lastDialedAddress.serializeNBT());
+            compound.store("lastDialedAddress", CompoundTag.CODEC, lastDialedAddress.serializeNBT());
 
-        super.saveAdditional(compound, registries);
+        super.saveAdditional(compound);
     }
 
     @Override
     @ParametersAreNonnullByDefault
-    protected void loadAdditional(CompoundTag compound, net.minecraft.core.HolderLookup.Provider registries) {
-        super.loadAdditional(compound, registries);
+    protected void loadAdditional(ValueInput compound) {
+        super.loadAdditional(compound);
         for (SymbolType<?> symbolType : SymbolType.values(JSGTSymbolUsages.RINGS.get())) {
-            if (compound.contains("address_" + symbolType))
-                addressMap.put(symbolType, new RingsAddress(compound.getCompound("address_" + symbolType)));
+            compound.read("address_" + symbolType, CompoundTag.CODEC).ifPresent(tag -> addressMap.put(symbolType, new RingsAddress(tag)));
         }
-        if (compound.contains("linkedPos"))
-            linkedPos = BlockPos.of(compound.getLong("linkedPos"));
-        busy = compound.getBoolean("busy");
-        needRegenerate = compound.getBoolean("needRegenerate");
-        if (compound.contains("targetRings"))
-            targetRings = new RingsPos(registries, compound.getCompound("targetRings"));
-        ScheduledTask.deserializeList(compound.getCompound("scheduledTasks"), scheduledTasks, this);
+        compound.getLong("linkedPos").ifPresent(value -> linkedPos = BlockPos.of(value));
+        busy = compound.getBooleanOr("busy", false);
+        needRegenerate = compound.getBooleanOr("needRegenerate", false);
+        compound.read("targetRings", CompoundTag.CODEC).ifPresent(tag -> targetRings = new RingsPos(tag));
+        ScheduledTask.deserializeList(compound.read("scheduledTasks", CompoundTag.CODEC).orElseGet(CompoundTag::new), scheduledTasks, this);
 
-        getConfig().deserializeNBT(compound.getCompound("config"));
-        inventory.deserializeNBT(registries, compound.getCompound("itemHandler"));
-        energyStorage.deserializeNBT(registries, compound.getCompound("energyStorage"));
-        verticalOffset = compound.getInt("verticalOffset");
+        getConfig().deserializeNBT(compound.read("config", CompoundTag.CODEC).orElseGet(CompoundTag::new));
+        inventory.deserialize(compound.childOrEmpty("itemHandler"));
+        energyStorage.deserializeNBT(compound.read("energyStorage", CompoundTag.CODEC).orElseGet(CompoundTag::new));
+        verticalOffset = compound.getIntOr("verticalOffset", 0);
 
-        if (compound.contains("energyToOperate_start")) {
-            energyToOperate = new EnergyRequiredToOperateRings(compound.getLong("energyToOperate_start"), compound.getLong("energyToOperate_teleport"));
-        }
+        compound.getLong("energyToOperate_start").ifPresent(start ->
+                energyToOperate = new EnergyRequiredToOperateRings(start, compound.getLongOr("energyToOperate_teleport", 0L)));
 
-        isRSPowered = compound.getBoolean("isRSPowered");
-        if (compound.contains("lastDialedAddress"))
-            lastDialedAddress = new RingsAddressDynamic(compound.getCompound("lastDialedAddress"));
+        isRSPowered = compound.getBooleanOr("isRSPowered", false);
+        compound.read("lastDialedAddress", CompoundTag.CODEC).ifPresent(tag -> lastDialedAddress = new RingsAddressDynamic(tag));
     }
 
     private BlockPos linkedPos;
@@ -808,6 +809,7 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
     @Nonnull
     public RingsConnectResult tryConnect() {
         if (level == null || level.isClientSide()) return RingsConnectResult.CLIENT;
+        if (ringsPos == null) initRingsPos();
         RingsPos rings;
         lastDialedAddress = new RingsAddressDynamic(dialedAddress);
         setChanged();
@@ -879,7 +881,7 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
         if (level == null || level.isClientSide()) return;
         ignoredEntities.clear();
         pistonHeads.clear();
-        ChunkManager.forceChunk((ServerLevel) level, new ChunkPos(getBlockPos()));
+        ChunkManager.forceChunk((ServerLevel) level, ChunkPos.containing(getBlockPos()));
         addTask(new ScheduledTask(JSGTScheduledTaskTypes.RINGS_START_ANIMATION, 40));
     }
 
@@ -896,7 +898,7 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
         var minPos = new BlockPos(-1, getVerticalOffset() + index, -1).offset(getBlockPos());
         var maxPos = new BlockPos(1, getVerticalOffset() + index, 1).offset(getBlockPos());
         var poses = StreamSupport.stream(BlockPos.betweenClosed(minPos, maxPos).spliterator(), false);
-        var entities = level.getEntities(null, new JSGAxisAlignedBB(minPos.getCenter(), maxPos.getCenter()).grow(0.5, 0.5, 0.5));
+        var entities = level.getEntities(null, new JSGAxisAlignedBB(Vec3.atCenterOf(minPos), Vec3.atCenterOf(maxPos)).grow(0.5, 0.5, 0.5));
         for (var e : entities) {
             if (ignoredEntities.contains(e)) continue;
             var energyToTransport = energyToOperate.getEnergyForTransport(e);
@@ -980,7 +982,9 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
         var stack = new ItemStack(this.getSymbolType().getBaseBlock());
         var tag = ItemNBT.getOrCreateTag(stack);
         tag.put("energyStorage", getEnergyStorage().serializeNBT());
-        tag.put("itemHandler", inventory.serializeNBT(CurrentRegistries.getOrThrow()));
+        var itemHandlerOutput = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, CurrentRegistries.getOrThrow());
+        inventory.serialize(itemHandlerOutput);
+        tag.put("itemHandler", itemHandlerOutput.buildResult());
         tag.put("config", getConfig().serializeNBT());
         ItemNBT.setTag(stack, tag);
         return stack;
@@ -990,11 +994,11 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
     public void updateContainerItemsByItemStack(ItemStack stack) {
         var tag = ItemNBT.getOrCreateTag(stack);
         if (!tag.contains("energyStorage")) return;
-        getEnergyStorage().deserializeNBT(tag.getCompound("energyStorage"));
+        getEnergyStorage().deserializeNBT(tag.getCompoundOrEmpty("energyStorage"));
         if (tag.contains("config"))
-            getConfig().deserializeNBT(tag.getCompound("config"));
+            getConfig().deserializeNBT(tag.getCompoundOrEmpty("config"));
         if (!tag.contains("itemHandler")) return;
-        inventory.deserializeNBT(CurrentRegistries.getOrThrow(), tag.getCompound("itemHandler"));
+        inventory.deserialize(TagValueInput.create(ProblemReporter.DISCARDING, CurrentRegistries.getOrThrow(), tag.getCompoundOrEmpty("itemHandler")));
         setChanged();
         updatePowerTier();
         sendState(CoreStateTypes.BIOME_OVERRIDE_STATE.get(), new BiomeOverrideState(determineBiomeOverride()));

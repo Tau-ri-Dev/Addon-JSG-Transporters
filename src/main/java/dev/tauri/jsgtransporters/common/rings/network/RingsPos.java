@@ -1,5 +1,6 @@
 package dev.tauri.jsgtransporters.common.rings.network;
 
+import dev.tauri.jsgcore.common.nbt.INBTSerializable;
 import dev.tauri.jsgcore.common.chunkloader.ChunkManager;
 import dev.tauri.jsgcore.common.helper.DimensionsHelper;
 import dev.tauri.jsgcore.common.symbol.SymbolType;
@@ -18,13 +19,12 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.util.INBTSerializable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
-public class RingsPos implements INBTSerializable<CompoundTag> {
+public class RingsPos implements INBTSerializable {
     public ResourceKey<Level> dimension;
     public BlockPos ringsPos;
     private SymbolType<?> symbolType;
@@ -44,8 +44,8 @@ public class RingsPos implements INBTSerializable<CompoundTag> {
         this.symbolType = symbolType;
     }
 
-    public RingsPos(HolderLookup.Provider provider, CompoundTag compound) {
-        this.deserializeNBT(provider, compound);
+    public RingsPos(CompoundTag compound) {
+        this.deserializeNBT(compound);
     }
 
     public RingsPos(ByteBuf buf) {
@@ -66,9 +66,9 @@ public class RingsPos implements INBTSerializable<CompoundTag> {
         try {
             BlockEntity tile = getWorld().getBlockEntity(ringsPos);
             if (tile == null) {
-                ChunkManager.forceChunk((ServerLevel) getWorld(), new ChunkPos(ringsPos));
+                ChunkManager.forceChunk((ServerLevel) getWorld(), ChunkPos.containing(ringsPos));
                 tile = getWorld().getBlockEntity(ringsPos);
-                ChunkManager.unforceChunk((ServerLevel) getWorld(), new ChunkPos(ringsPos));
+                ChunkManager.unforceChunk((ServerLevel) getWorld(), ChunkPos.containing(ringsPos));
             }
 
             return (RingsAbstractBE) tile;
@@ -85,9 +85,9 @@ public class RingsPos implements INBTSerializable<CompoundTag> {
 
     @Override
     @ParametersAreNonnullByDefault
-    public CompoundTag serializeNBT(HolderLookup.Provider provider) {
+    public CompoundTag serializeNBT() {
         CompoundTag compound = new CompoundTag();
-        compound.putString("dim", this.dimension.location().toString());
+        compound.putString("dim", this.dimension.identifier().toString());
         compound.putLong("pos", ringsPos.asLong());
         compound.putString("name", this.name == null ? "" : this.name);
         if (this.symbolType != null) {
@@ -98,12 +98,12 @@ public class RingsPos implements INBTSerializable<CompoundTag> {
 
     @Override
     @ParametersAreNonnullByDefault
-    public void deserializeNBT(HolderLookup.Provider provider, CompoundTag compound) {
-        this.dimension = ResourceKey.create(Registries.DIMENSION, JSGMapping.rl(compound.getString("dim")));
-        this.ringsPos = BlockPos.of(compound.getLong("pos"));
-        this.name = compound.getString("name");
+    public void deserializeNBT(CompoundTag compound) {
+        this.dimension = ResourceKey.create(Registries.DIMENSION, JSGMapping.rl(compound.getStringOr("dim", "")));
+        this.ringsPos = BlockPos.of(compound.getLongOr("pos", 0L));
+        this.name = compound.getStringOr("name", "");
         if (compound.contains("symbolType")) {
-            this.symbolType = SymbolType.byId(JSGTransporters.fixRL(compound.getString("symbolType")));
+            this.symbolType = SymbolType.byId(JSGTransporters.fixRL(compound.getStringOr("symbolType", "")));
         }
     }
 
@@ -120,7 +120,7 @@ public class RingsPos implements INBTSerializable<CompoundTag> {
 
         if (this.symbolType != null) {
             buf.writeBoolean(true);
-            buf.writeResourceLocation(this.symbolType.getId());
+            buf.writeIdentifier(this.symbolType.getId());
         } else {
             buf.writeBoolean(false);
         }
@@ -135,7 +135,7 @@ public class RingsPos implements INBTSerializable<CompoundTag> {
         }
 
         if (buf.readBoolean()) {
-            this.symbolType = SymbolType.byId(buf.readResourceLocation());
+            this.symbolType = SymbolType.byId(buf.readIdentifier());
         }
     }
 
@@ -145,7 +145,7 @@ public class RingsPos implements INBTSerializable<CompoundTag> {
 
     @Override
     public String toString() {
-        return String.format("[dim=%s, pos=%s, name=%s]", dimension.location(), ringsPos.toString(), getName());
+        return String.format("[dim=%s, pos=%s, name=%s]", dimension.identifier(), ringsPos.toString(), getName());
     }
 
     @Override

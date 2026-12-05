@@ -6,7 +6,7 @@ import dev.tauri.jsgcore.common.entity.State;
 import dev.tauri.jsgcore.common.symbol.SymbolInterface;
 import dev.tauri.jsgtransporters.common.activation.RingsCPActivation;
 import io.netty.buffer.ByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
@@ -33,7 +33,7 @@ public abstract class RingsControlPanelRendererState extends State {
         return biomeOverlay;
     }
 
-    public abstract ResourceLocation getButtonTexture(SymbolInterface symbol, BiomeOverlayInstance biomeOverlay);
+    public abstract Identifier getButtonTexture(SymbolInterface symbol, BiomeOverlayInstance biomeOverlay);
 
 
     public void activateSymbol(long totalWorldTime, SymbolInterface symbol) {

@@ -43,7 +43,7 @@ public class SaveRingsSettingsToServer extends PositionedPacket {
     public void handle(PacketContext ctx) {
         ctx.setPacketHandled(true);
         ctx.enqueueWork(() -> {
-            var entity = Objects.requireNonNull(ctx.getSender()).serverLevel().getBlockEntity(pos);
+            var entity = Objects.requireNonNull(ctx.getSender()).level().getBlockEntity(pos);
             if (entity instanceof RingsAbstractBE rings) {
                 rings.renameRings(name);
                 rings.setVerticalOffset(distance);

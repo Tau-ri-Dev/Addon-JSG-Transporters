@@ -3,7 +3,7 @@ package dev.tauri.jsgtransporters.client;
 import dev.tauri.jsgcore.client.IModelsHolder;
 import dev.tauri.jsgcore.client.LoadersHolder;
 import dev.tauri.jsgcore.common.entity.BiomeOverlayInstance;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import javax.annotation.Nonnull;
 
@@ -22,8 +22,8 @@ public enum ModelsHolder implements IModelsHolder {
     RINGS_CONTROLLER_ORI_BASE("rings/controller/ori/base.obj", "rings/controller/ori/base.png", true),
     RINGS_CONTROLLER_ANCIENT_BASE("rings/controller/ancient/body_ancient.obj", "rings/controller/ancient/base.png", true),
     ;
-    public final ResourceLocation model;
-    public final Map<BiomeOverlayInstance, ResourceLocation> biomeTextureResourceMap = new HashMap<>();
+    public final Identifier model;
+    public final Map<BiomeOverlayInstance, Identifier> biomeTextureResourceMap = new HashMap<>();
     private final List<BiomeOverlayInstance> nonExistingReported = new ArrayList<>();
 
     ModelsHolder(String modelPath, String texturePath, boolean byOverlay) {
@@ -37,12 +37,12 @@ public enum ModelsHolder implements IModelsHolder {
     }
 
     @Override
-    public @Nonnull ResourceLocation getModelLocation() {
+    public @Nonnull Identifier getModelLocation() {
         return model;
     }
 
     @Override
-    public @Nonnull Map<BiomeOverlayInstance, ResourceLocation> getBiomeTextureResourceMap() {
+    public @Nonnull Map<BiomeOverlayInstance, Identifier> getBiomeTextureResourceMap() {
         return biomeTextureResourceMap;
     }
 

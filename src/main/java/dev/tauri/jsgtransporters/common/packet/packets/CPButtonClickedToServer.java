@@ -1,5 +1,6 @@
 package dev.tauri.jsgtransporters.common.packet.packets;
 
+import dev.tauri.jsgcore.mapping.CommonMapping;
 import dev.tauri.jsgcore.common.packet.NetworkDirection;
 import dev.tauri.jsgcore.common.packet.PacketContext;
 import dev.tauri.jsgcore.common.packet.packets.PositionedPacket;
@@ -39,7 +40,7 @@ public class CPButtonClickedToServer extends PositionedPacket {
     public void toBytes(FriendlyByteBuf buf) {
         super.toBytes(buf);
 
-        buf.writeResourceLocation(symbolType.getId());
+        buf.writeIdentifier(symbolType.getId());
         buf.writeInt(symbol.getId());
         buf.writeBoolean(force);
     }
@@ -48,7 +49,7 @@ public class CPButtonClickedToServer extends PositionedPacket {
     public void fromBytes(FriendlyByteBuf buf) {
         super.fromBytes(buf);
 
-        symbolType = SymbolType.byId(buf.readResourceLocation());
+        symbolType = SymbolType.byId(buf.readIdentifier());
         symbol = symbolType.valueOf(buf.readInt());
         force = buf.readBoolean();
     }
@@ -63,7 +64,7 @@ public class CPButtonClickedToServer extends PositionedPacket {
         ctx.enqueueWork(() -> {
             AbstractRingsCPBE be = (AbstractRingsCPBE) world.getBlockEntity(pos);
             if (be == null) return;
-            player.swing(InteractionHand.MAIN_HAND);
+            CommonMapping.swing(player, InteractionHand.MAIN_HAND);
             be.pushSymbolButton(symbol, player);
         });
     }

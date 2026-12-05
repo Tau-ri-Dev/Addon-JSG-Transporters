@@ -1,5 +1,7 @@
 package dev.tauri.jsgtransporters.client.renderer.item.controller;
 
+import dev.tauri.jsgcore.client.renderer.PoseUtil;
+import dev.tauri.jsgcore.client.renderer.IBufferSource;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.tauri.jsgcore.client.renderer.AbstractItemBEWLR;
@@ -8,17 +10,16 @@ import dev.tauri.jsgtransporters.JSGTransporters;
 import dev.tauri.jsgtransporters.client.ClientConstants;
 import dev.tauri.jsgtransporters.client.ModelsHolder;
 import dev.tauri.jsgtransporters.common.rings.network.SymbolOriEnum;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
 public class RingsOriCPBEWLR extends AbstractItemBEWLR {
-    public static final ResourceLocation SYMBOLS_TEX = JSGMapping.rl(JSGTransporters.MOD_ID, "textures/tesr/rings/controller/ori/button_0.png");
+    public static final Identifier SYMBOLS_TEX = JSGMapping.rl(JSGTransporters.MOD_ID, "textures/tesr/rings/controller/ori/button_0.png");
 
     @Override
-    public void renderItem(ItemStack itemStack, ItemDisplayContext itemDisplayContext, PoseStack stack, MultiBufferSource bufferSource, int light, int overlay, float partialTick) {
-        stack.mulPose(Axis.YP.rotationDegrees(180));
+    public void renderItem(ItemStack itemStack, ItemDisplayContext itemDisplayContext, PoseStack stack, IBufferSource bufferSource, int light, int overlay, float partialTick) {
+        PoseUtil.rotate(stack, Axis.YP.rotationDegrees(180));
         if (itemDisplayContext == ItemDisplayContext.GUI) {
             stack.translate(0.03, 0.5, 0);
             stack.scale(1.7f, 1.7f, 1.7f);
@@ -28,7 +29,7 @@ public class RingsOriCPBEWLR extends AbstractItemBEWLR {
             //stack.translate(-0.5, 0, -1);
             stack.scale(1.7f, 1.7f, 1.7f);
         } else if (itemDisplayContext == ItemDisplayContext.FIXED) {
-            stack.mulPose(Axis.YP.rotationDegrees(180));
+            PoseUtil.rotate(stack, Axis.YP.rotationDegrees(180));
             stack.translate(0.5, 0.6, 0.5);
             stack.scale(1.7f, 1.7f, 1.7f);
         } else {

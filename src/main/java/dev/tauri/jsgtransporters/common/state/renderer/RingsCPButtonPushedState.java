@@ -36,7 +36,7 @@ public class RingsCPButtonPushedState extends State {
             buf.writeBoolean(false);
         else {
             buf.writeBoolean(true);
-            buf.writeResourceLocation(symbolType.getId());
+            buf.writeIdentifier(symbolType.getId());
         }
     }
 
@@ -46,6 +46,6 @@ public class RingsCPButtonPushedState extends State {
         symbolId = buf.readInt();
         dim = buf.readBoolean();
         if (buf.readBoolean())
-            symbolType = SymbolType.byId(buf.readResourceLocation());
+            symbolType = SymbolType.byId(buf.readIdentifier());
     }
 }

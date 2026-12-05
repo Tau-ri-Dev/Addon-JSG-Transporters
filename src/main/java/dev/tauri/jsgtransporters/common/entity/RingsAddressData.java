@@ -1,14 +1,14 @@
 package dev.tauri.jsgtransporters.common.entity;
 
+import dev.tauri.jsgcore.common.nbt.INBTSerializable;
 import dev.tauri.jsgcore.common.entity.IAddressNotebookPageData;
 import dev.tauri.jsgcore.common.entity.INotebookPageData;
 import dev.tauri.jsgcore.common.symbol.address.IAddress;
 import dev.tauri.jsgcore.common.symbol.pointoforigin.PointOfOrigin;
 import dev.tauri.jsgtransporters.common.rings.network.RingsAddressDynamic;
-import net.minecraft.MethodsReturnNonnullByDefault;
+import dev.tauri.jsgcore.common.util.MethodsReturnNonnullByDefault;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.neoforged.neoforge.common.util.INBTSerializable;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -16,7 +16,7 @@ import java.util.List;
 
 @MethodsReturnNonnullByDefault
 @ParametersAreNonnullByDefault
-public class RingsAddressData implements INBTSerializable<CompoundTag>, IAddressNotebookPageData {
+public class RingsAddressData implements INBTSerializable, IAddressNotebookPageData {
     public RingsAddressDynamic address;
     public int[] symbolsToDisplay;
 
@@ -38,7 +38,7 @@ public class RingsAddressData implements INBTSerializable<CompoundTag>, IAddress
     }
 
     public RingsAddressData(HolderLookup.Provider registries, CompoundTag compound) {
-        deserializeNBT(registries, compound);
+        deserializeNBT(compound);
     }
 
     @Override
@@ -81,8 +81,7 @@ public class RingsAddressData implements INBTSerializable<CompoundTag>, IAddress
     }
 
     @Override
-    @ParametersAreNonnullByDefault
-    public CompoundTag serializeNBT(HolderLookup.Provider registries) {
+    public CompoundTag serializeNBT() {
         var compound = new CompoundTag();
         compound.put("address", new RingsAddressDynamic(address).serializeNBT());
         compound.putIntArray("symbolsToDisplay", symbolsToDisplay);
@@ -90,9 +89,8 @@ public class RingsAddressData implements INBTSerializable<CompoundTag>, IAddress
     }
 
     @Override
-    @ParametersAreNonnullByDefault
-    public void deserializeNBT(HolderLookup.Provider registries, CompoundTag compound) {
-        address = new RingsAddressDynamic(compound.getCompound("address"));
-        symbolsToDisplay = compound.getIntArray("symbolsToDisplay");
+    public void deserializeNBT(CompoundTag compound) {
+        address = new RingsAddressDynamic(compound.getCompoundOrEmpty("address"));
+        symbolsToDisplay = compound.getIntArray("symbolsToDisplay").orElse(new int[0]);
     }
 }

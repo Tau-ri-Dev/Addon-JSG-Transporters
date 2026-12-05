@@ -1,10 +1,8 @@
 package dev.tauri.jsgtransporters.common.integration.oc;
 
-import dev.tauri.jsgcore.common.integration.oc.OCDevice;
-import dev.tauri.jsgtransporters.common.integration.oc.methods.RingsOCMethods;
-
 public class OCDevicesRegistry {
-    public static OCDevice RINGS = new OCDevice("RINGS", "rings", RingsOCMethods::new);
+    // TODO: the OpenComputers dependency is not available for 26.1.2 in the build script, restore this code once it is
+    // public static OCDevice RINGS = new OCDevice("RINGS", "rings", RingsOCMethods::new);
 
     public static void load() {
     }

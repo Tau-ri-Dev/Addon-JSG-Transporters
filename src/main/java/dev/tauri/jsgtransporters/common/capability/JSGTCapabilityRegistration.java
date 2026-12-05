@@ -16,13 +16,13 @@ public class JSGTCapabilityRegistration {
         for (var holder : JSGTransporters.REGISTRY_HELPER.be().getEntries()) {
             BlockEntityType<?> type = holder.get();
 
-            event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, type, (be, side) -> {
+            event.registerBlockEntity(Capabilities.Energy.BLOCK, type, (be, side) -> {
                 if (be instanceof RingsAbstractBE rings)
                     return rings.getEnergyStorage();
                 return null;
             });
 
-            event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, type, (be, side) -> {
+            event.registerBlockEntity(Capabilities.Item.BLOCK, type, (be, side) -> {
                 if (be instanceof RingsAbstractBE rings)
                     return rings.getInventory();
                 return null;

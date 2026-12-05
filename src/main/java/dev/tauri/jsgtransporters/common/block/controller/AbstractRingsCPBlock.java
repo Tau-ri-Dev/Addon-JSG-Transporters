@@ -1,5 +1,8 @@
 package dev.tauri.jsgtransporters.common.block.controller;
 
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.util.RandomSource;
+import net.minecraft.server.level.ServerLevel;
 import dev.tauri.jsgcore.common.block.TickableBEBlock;
 import dev.tauri.jsgcore.common.block.util.IHighlightBlock;
 import dev.tauri.jsgcore.common.block.util.IItemBlock;
@@ -14,7 +17,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
@@ -66,8 +68,8 @@ public abstract class AbstractRingsCPBlock extends TickableBEBlock implements IT
     @Override
     @ParametersAreNonnullByDefault
     @Nonnull
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
-        return ItemInteractionResult.SUCCESS;
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
+        return InteractionResult.SUCCESS;
     }
 
     @Override
@@ -101,7 +103,7 @@ public abstract class AbstractRingsCPBlock extends TickableBEBlock implements IT
         if (placer == null) return defaultBlockState();
         var direction = ctx.getClickedFace();
         if (direction.getAxis() == Direction.Axis.Y) return null;
-        if (!canAttachTo(ctx.getLevel(), ctx.getClickedPos().immutable().offset(direction.getOpposite().getNormal()), direction))
+        if (!canAttachTo(ctx.getLevel(), ctx.getClickedPos().immutable().offset(direction.getOpposite().getUnitVec3i()), direction))
             return null;
         return defaultBlockState()
                 .setValue(JSGProperties.FACING_HORIZONTAL_PROPERTY, direction)
@@ -117,7 +119,7 @@ public abstract class AbstractRingsCPBlock extends TickableBEBlock implements IT
     @ParametersAreNonnullByDefault
     public void setPlacedBy(Level level, BlockPos blockPos, BlockState blockState, @Nullable LivingEntity livingEntity, ItemStack itemStack) {
         super.setPlacedBy(level, blockPos, blockState, livingEntity, itemStack);
-        if (level.isClientSide) return;
+        if (level.isClientSide()) return;
         BlockEntity e = level.getBlockEntity(blockPos);
         if (e instanceof AbstractRingsCPBE be) {
             be.updateLinkStatus();
@@ -140,7 +142,7 @@ public abstract class AbstractRingsCPBlock extends TickableBEBlock implements IT
 
     @Override
     @ParametersAreNonnullByDefault
-    public void wasExploded(Level level, BlockPos pos, Explosion explosion) {
+    public void wasExploded(ServerLevel level, BlockPos pos, Explosion explosion) {
         super.wasExploded(level, pos, explosion);
         if (!level.isClientSide()) {
             BlockEntity blockEntity = level.getBlockEntity(pos);
@@ -154,7 +156,7 @@ public abstract class AbstractRingsCPBlock extends TickableBEBlock implements IT
     @ParametersAreNonnullByDefault
     @Nonnull
     public RenderShape getRenderShape(BlockState blockState) {
-        return RenderShape.ENTITYBLOCK_ANIMATED;
+        return RenderShape.INVISIBLE;
     }
 
     private boolean canAttachTo(BlockGetter pBlockReader, BlockPos pPos, Direction pDirection) {
@@ -177,8 +179,8 @@ public abstract class AbstractRingsCPBlock extends TickableBEBlock implements IT
 
     @Override
     @ParametersAreNonnullByDefault
-    public @NotNull BlockState updateShape(BlockState currState, Direction updatedFrom, BlockState neighborState,
-                                           LevelAccessor level, BlockPos currentPos, BlockPos neighborPos) {
+    public @NotNull BlockState updateShape(BlockState currState, LevelReader level, ScheduledTickAccess ticks, BlockPos currentPos,
+                                           Direction updatedFrom, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
         if (updatedFrom == currState.getValue(JSGProperties.FACING_HORIZONTAL_PROPERTY).getOpposite() && !canSurvive(currState, level, currentPos)) {
             if (!level.isClientSide()) {
                 BlockEntity blockEntity = level.getBlockEntity(currentPos);
@@ -188,7 +190,7 @@ public abstract class AbstractRingsCPBlock extends TickableBEBlock implements IT
             }
             return Blocks.AIR.defaultBlockState();
         }
-        return super.updateShape(currState, updatedFrom, neighborState, level, currentPos, neighborPos);
+        return super.updateShape(currState, level, ticks, currentPos, updatedFrom, neighborPos, neighborState, random);
     }
 
     @Override

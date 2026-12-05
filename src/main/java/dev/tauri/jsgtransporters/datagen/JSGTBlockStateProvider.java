@@ -1,5 +1,6 @@
 package dev.tauri.jsgtransporters.datagen;
 
+import dev.tauri.jsgcore.datagen.model.ConfiguredModel;
 import dev.tauri.jsgcore.common.blockstate.JSGProperties;
 import dev.tauri.jsgcore.common.registry.helper.RegistryObjectWrapper;
 import dev.tauri.jsgcore.datagen.CoreBlockStateProvider;
@@ -7,16 +8,14 @@ import dev.tauri.jsgcore.mapping.JSGMapping;
 import dev.tauri.jsgtransporters.JSGTransporters;
 import dev.tauri.jsgtransporters.common.registry.JSGTBlocks;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
-import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
 import java.util.List;
 
 public class JSGTBlockStateProvider extends CoreBlockStateProvider {
-    public JSGTBlockStateProvider(PackOutput output, ExistingFileHelper exFileHelper) {
-        super(output, JSGTransporters.MOD_ID, exFileHelper);
+    public JSGTBlockStateProvider(PackOutput output) {
+        super(output, JSGTransporters.MOD_ID);
     }
 
     @Override
@@ -37,7 +36,7 @@ public class JSGTBlockStateProvider extends CoreBlockStateProvider {
         buildCPBlock(JSGTBlocks.RINGS_CP_ANCIENT, JSGMapping.rl("minecraft", "block/stone"));
     }
 
-    protected void buildRingBlock(RegistryObjectWrapper<? extends Block> blockObj, ResourceLocation topTexture, ResourceLocation bottomTexture, ResourceLocation sidesTexture) {
+    protected void buildRingBlock(RegistryObjectWrapper<? extends Block> blockObj, Identifier topTexture, Identifier bottomTexture, Identifier sidesTexture) {
         var modID = blockObj.getId().getNamespace();
         var block = blockObj.get();
         var blockName = blockObj.getId().getPath();
@@ -63,13 +62,13 @@ public class JSGTBlockStateProvider extends CoreBlockStateProvider {
 
             builder.partialState()
                     .with(JSGProperties.FACING_HORIZONTAL_PROPERTY, facing)
-                    .addModels(ConfiguredModel.builder().modelFile(model).rotationY(rotationY).build());
+                    .setModels(ConfiguredModel.builder().modelFile(model).rotationY(rotationY).build());
 
             itemModels().withExistingParent(blockName, JSGMapping.rl(modID, "block/" + blockName));
         }
     }
 
-    protected void buildCPBlock(RegistryObjectWrapper<? extends Block> blockObj, ResourceLocation particlePath) {
+    protected void buildCPBlock(RegistryObjectWrapper<? extends Block> blockObj, Identifier particlePath) {
         var model = models().getBuilder(blockObj.getId().getPath()).texture("particle", particlePath);
 
         var builder = getVariantBuilder(blockObj.get());
@@ -84,7 +83,7 @@ public class JSGTBlockStateProvider extends CoreBlockStateProvider {
 
             builder.partialState()
                     .with(JSGProperties.FACING_HORIZONTAL_PROPERTY, facing)
-                    .addModels(ConfiguredModel.builder().modelFile(model).rotationY(rotationY).build());
+                    .setModels(ConfiguredModel.builder().modelFile(model).rotationY(rotationY).build());
         }
 
     }

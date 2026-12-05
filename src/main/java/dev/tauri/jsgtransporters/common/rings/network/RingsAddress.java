@@ -10,7 +10,7 @@ import dev.tauri.jsgtransporters.JSGTransporters;
 import dev.tauri.jsgtransporters.common.entity.RingsAddressData;
 import dev.tauri.jsgtransporters.common.registry.JSGTNotebookPageTypes;
 import io.netty.buffer.ByteBuf;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
@@ -152,15 +152,15 @@ public class RingsAddress implements IAddress {
             return;
         }
 
-        symbolType = SymbolType.byId(JSGMapping.rl(compound.getString("symbolType")));
+        symbolType = SymbolType.byId(JSGMapping.rl(compound.getStringOr("symbolType", "")));
 
         for (int i = 0; i < getSavedSymbols(); i++)
-            address.add(symbolType.valueOf(compound.getInt("symbol" + i)));
+            address.add(symbolType.valueOf(compound.getIntOr("symbol" + i, 0)));
     }
 
     public void toBytes(ByteBuf buff) {
         var buf = new FriendlyByteBuf(buff);
-        buf.writeResourceLocation(symbolType.getId());
+        buf.writeIdentifier(symbolType.getId());
 
         for (int i = 0; i < getSavedSymbols(); i++)
             buf.writeByte(address.get(i).getId());
@@ -173,7 +173,7 @@ public class RingsAddress implements IAddress {
             return;
         }
 
-        symbolType = SymbolType.byId(buf.readResourceLocation());
+        symbolType = SymbolType.byId(buf.readIdentifier());
 
         for (int i = 0; i < getSavedSymbols(); i++)
             address.add(symbolType.valueOf(buf.readByte()));

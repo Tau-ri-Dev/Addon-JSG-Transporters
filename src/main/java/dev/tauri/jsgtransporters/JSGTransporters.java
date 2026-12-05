@@ -14,7 +14,7 @@ import dev.tauri.jsgtransporters.common.packet.JSGTPacketHandler;
 import dev.tauri.jsgtransporters.common.registry.JSGTRegistriesInit;
 import dev.tauri.jsgtransporters.common.rings.network.RingsNetwork;
 import dev.tauri.jsgtransporters.common.worldgen.JSGTTemplatePoolInjectors;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
@@ -108,7 +108,7 @@ public class JSGTransporters implements JSGAddon {
         ClientConstants.load();
     }
 
-    public static ResourceLocation fixRL(String id) {
+    public static Identifier fixRL(String id) {
         if (!id.contains(":")) id = "jsg_transporters:" + id;
         return JSGMapping.rl(id);
     }

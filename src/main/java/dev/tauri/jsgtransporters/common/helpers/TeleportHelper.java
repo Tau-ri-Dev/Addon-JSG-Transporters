@@ -1,5 +1,9 @@
 package dev.tauri.jsgtransporters.common.helpers;
 
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.util.ProblemReporter;
 import dev.tauri.jsgcore.common.registry.helper.FluidHelper;
 import dev.tauri.jsgtransporters.JSGTransporters;
 import dev.tauri.jsgtransporters.common.blockentity.rings.RingsAbstractBE;
@@ -40,8 +44,8 @@ public class TeleportHelper {
         ResourceKey<Level> sourceDim = world.dimension();
 
         var offset = entity.position()
-                .subtract(sourceRings.ringsPos.getCenter().add(0, sourceRings.getBlockEntity().getVerticalOffset(), 0));
-        var tPos = targetRings.ringsPos.getCenter().add(0, targetRings.getBlockEntity().getVerticalOffset(), 0).add(offset);
+                .subtract(Vec3.atCenterOf(sourceRings.ringsPos).add(0, sourceRings.getBlockEntity().getVerticalOffset(), 0));
+        var tPos = Vec3.atCenterOf(targetRings.ringsPos).add(0, targetRings.getBlockEntity().getVerticalOffset(), 0).add(offset);
 
         if (sourceDim == targetRings.dimension) {
             setRotationAndPosition(entity, entity.getYHeadRot(), new Vector3d(tPos.x, tPos.y, tPos.z));
@@ -49,8 +53,8 @@ public class TeleportHelper {
             //if (!fireTravelToDimEvent(entity, targetRings.dimension))
             //    return;
 
-            entity.changeDimension(new RingsTeleporter(new Vector3d(tPos.x, tPos.y, tPos.z), entity.getYRot(), null)
-                    .createTransition(entity, Objects.requireNonNull(entity.getServer()).getLevel(targetRings.dimension)));
+            entity.teleport(new RingsTeleporter(new Vector3d(tPos.x, tPos.y, tPos.z), entity.getYRot(), null)
+                    .createTransition(entity, Objects.requireNonNull(entity.level().getServer()).getLevel(targetRings.dimension)));
         }
     }
 
@@ -106,7 +110,7 @@ public class TeleportHelper {
 
             // map blocks
             var bttLocal = Optional.ofNullable(localLevel.getBlockEntity(local))
-                    .map(be -> be.saveCustomAndMetadata(localLevel.registryAccess()))
+                    .map(be -> be.saveWithFullMetadata(localLevel.registryAccess()))
                     .<BlockToTeleport>map(nbt -> new BlockToTeleport.BlockEntity(localBlock, nbt, remote, remoteLevel))
                     .orElseGet(() -> {
                         if (localBlock.getBlock() == Blocks.PISTON_HEAD)
@@ -114,7 +118,7 @@ public class TeleportHelper {
                         return new BlockToTeleport.Block(localBlock, remote, remoteLevel);
                     });
             var bttRemote = Optional.ofNullable(remoteLevel.getBlockEntity(remote))
-                    .map(be -> be.saveCustomAndMetadata(remoteLevel.registryAccess()))
+                    .map(be -> be.saveWithFullMetadata(remoteLevel.registryAccess()))
                     .<BlockToTeleport>map(nbt -> new BlockToTeleport.BlockEntity(remoteBlock, nbt, local, localLevel))
                     .orElseGet(() -> {
                         if (remoteBlock.getBlock() == Blocks.PISTON_HEAD)
@@ -206,9 +210,14 @@ public class TeleportHelper {
                 if (be instanceof Container container) {
                     container.clearContent();
                 } else if (be != null) {
-                    Optional.ofNullable(level.getCapability(Capabilities.ItemHandler.BLOCK, pos, null)).ifPresent((itemHandler) -> {
-                        for (var slot = 0; slot < itemHandler.getSlots(); slot++) {
-                            itemHandler.getStackInSlot(slot).setCount(0);
+                    Optional.ofNullable(level.getCapability(Capabilities.Item.BLOCK, pos, null)).ifPresent((itemHandler) -> {
+                        try (var transaction = Transaction.openRoot()) {
+                            for (var slot = 0; slot < itemHandler.size(); slot++) {
+                                var resource = itemHandler.getResource(slot);
+                                if (!resource.isEmpty())
+                                    itemHandler.extract(slot, resource, itemHandler.getAmountAsInt(slot), transaction);
+                            }
+                            transaction.commit();
                         }
                     });
                 }
@@ -229,7 +238,7 @@ public class TeleportHelper {
                     JSGTransporters.logger.error("Expected block entity at {} in {} but no block entity found", pos, level);
                     return;
                 }
-                entity.loadWithComponents(nbt, level().registryAccess());
+                entity.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, level().registryAccess(), nbt));
                 entity.setChanged();
             }
 
