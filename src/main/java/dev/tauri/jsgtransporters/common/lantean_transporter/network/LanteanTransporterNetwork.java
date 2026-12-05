@@ -34,8 +34,40 @@ public class LanteanTransporterNetwork extends SavedData {
     private final Map<UUID, Set<LanteanTransporterPos>> TRANSPORTERS_BY_NETWORK_UUID = new HashMap<>();
     private final Map<UUID, Map<LanteanTransporterPos, List<LanteanTransporterPos>>> TRANSPORTERS_CONNECTIONS_BY_NETWORK_UUID = new HashMap<>();
 
-    public Map<UUID, List<LanteanTransporterPos>> getReachableByNetwork(LanteanTransporterPos pos, int maxDepth) {
-        throw new UnsupportedOperationException("Unimplemented method 'getReachableByNetwork'");
+    public Map<UUID, Set<LanteanTransporterPos>> getReachableByNetwork(LanteanTransporterPos pos, int maxDepth) {
+        Map<UUID, Set<LanteanTransporterPos>> reachable = new HashMap<>();
+        for (UUID networkUUID : pos.getBlockEntity().getNetworks()) {
+            reachable.put(networkUUID, getReachableInNetwork(pos, networkUUID, maxDepth));
+        }
+        return reachable;
+    }
+
+    public Set<LanteanTransporterPos> getReachableInNetwork(LanteanTransporterPos pos, UUID networkUUID, int maxDepth) {
+        if (Objects.requireNonNull(TRANSPORTERS_BY_NETWORK_UUID.get(networkUUID)).contains(pos)) {
+            throw new IllegalArgumentException("Transporter " + pos + " is not registered in network " + networkUUID);
+        }
+        Set<LanteanTransporterPos> visited = new HashSet<>();
+        visited.add(pos);
+        LinkedList<Map.Entry<Integer, LanteanTransporterPos>> queue = new LinkedList<>();
+        queue.add(Map.entry(0, pos));
+        while (!queue.isEmpty() && maxDepth > 0) {
+            var currentEntry = queue.poll();
+            int entryDepth = currentEntry.getKey();
+            if (entryDepth > maxDepth) {
+                continue;
+            }
+            LanteanTransporterPos current = currentEntry.getValue();
+            List<LanteanTransporterPos> neighbors = TRANSPORTERS_CONNECTIONS_BY_NETWORK_UUID.getOrDefault(networkUUID, Map.of()).getOrDefault(current, List.of());
+            for (LanteanTransporterPos neighbor : neighbors) {
+                if (!visited.contains(neighbor)) {
+                    visited.add(neighbor);
+                    queue.add(Map.entry(entryDepth + 1, neighbor));
+                }
+            }
+            maxDepth--;
+        }
+        visited.remove(pos);
+        return visited;
     }
 
     public void putTransporter(LanteanTransporterPos pos) {
