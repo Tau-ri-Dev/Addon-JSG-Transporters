@@ -1,5 +1,6 @@
 package dev.tauri.jsgtransporters.datagen;
 
+import dev.tauri.jsgcore.common.blockstate.JSGProperties;
 import dev.tauri.jsgcore.common.registry.helper.RegistryObjectWrapper;
 import dev.tauri.jsgcore.datagen.CoreBlockStateProvider;
 import dev.tauri.jsgcore.mapping.JSGMapping;
@@ -42,6 +43,7 @@ public class JSGTBlockStateProvider extends CoreBlockStateProvider {
         // LANTEAN TRANSPORTER FRAME
         buildLanteanTransporterFrame();
         buildLanteanTransporterPlatform();
+        buildLanteanTransporterScreen();
         buildLanteanTransporterPylon();
     }
 
@@ -111,6 +113,27 @@ public class JSGTBlockStateProvider extends CoreBlockStateProvider {
 
         itemModels().withExistingParent(blockName,
                 JSGMapping.rl(JSGTransporters.MOD_ID, "block/" + blockName));
+    }
+
+    protected void buildLanteanTransporterScreen() {
+        var block = JSGTBlocks.LANTEAN_TRANSPORTER_SCREEN.get();
+        var blockName = JSGTBlocks.LANTEAN_TRANSPORTER_SCREEN.getId().getPath();
+        var model = models().getExistingFile(JSGMapping.rl(JSGTransporters.MOD_ID,
+                "block/lantean_transporter/screen"));
+
+        Map<Direction, Integer> yRotations = Map.of(
+                Direction.NORTH, 0,
+                Direction.EAST, 90,
+                Direction.SOUTH, 180,
+                Direction.WEST, 270
+        );
+
+        yRotations.forEach((direction, yRot) -> getVariantBuilder(block).partialState()
+                .with(JSGProperties.FACING_HORIZONTAL_PROPERTY, direction)
+                .setModels(new ConfiguredModel(model, 0, yRot, false)));
+
+        itemModels().withExistingParent(blockName, JSGMapping.rl(JSGTransporters.MOD_ID,
+                "block/lantean_transporter/screen"));
     }
 
     protected void buildLanteanTransporterPylon() {
