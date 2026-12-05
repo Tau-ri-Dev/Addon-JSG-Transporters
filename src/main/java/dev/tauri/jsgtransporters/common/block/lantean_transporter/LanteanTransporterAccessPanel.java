@@ -16,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -23,6 +24,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.material.Fluids;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -65,5 +67,13 @@ public class LanteanTransporterAccessPanel extends TickableBEBlock implements II
     protected void createBlockStateDefinition(@Nonnull Builder<Block, BlockState> blockStateBuilder) {
         blockStateBuilder.add(JSGProperties.FACING_HORIZONTAL_PROPERTY).add(BlockStateProperties.WATERLOGGED);
         super.createBlockStateDefinition(blockStateBuilder);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext pContext) {
+        var state = defaultBlockState()
+                .setValue(JSGProperties.FACING_HORIZONTAL_PROPERTY, pContext.getHorizontalDirection().getOpposite())
+                .setValue(BlockStateProperties.WATERLOGGED, pContext.getLevel().getFluidState(pContext.getClickedPos()).getType() == Fluids.WATER);
+        return state;
     }
 }

@@ -9,11 +9,13 @@ import dev.tauri.jsgcore.common.registry.helper.RegistryObjectWrapper;
 import dev.tauri.jsgtransporters.common.item.lantean_transporter.LanteanTransporterScreenItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.material.Fluids;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -46,5 +48,12 @@ public class LanteanTransporterScreen extends JSGTabbedBlock implements IItemBlo
     public List<Supplier<RegistryObjectWrapper<CreativeModeTab>>> getTabs() {
         return List.of(CoreTabs.TAB_TRANSPORTATION);
     }
-    
+ 
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext pContext) {
+        var state = defaultBlockState()
+                .setValue(JSGProperties.FACING_HORIZONTAL_PROPERTY, pContext.getHorizontalDirection().getOpposite())
+                .setValue(BlockStateProperties.WATERLOGGED, pContext.getLevel().getFluidState(pContext.getClickedPos()).getType() == Fluids.WATER);
+        return state;
+    }
 }
