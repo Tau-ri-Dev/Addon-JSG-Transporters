@@ -28,19 +28,19 @@ public class LanteanTransporterMergeHelper implements IMergeHelper {
     private boolean merged;
 
     private static final String[] LAYER_0 = {
-        "FFFFF", "FPPPF", "FPPPF", "FXXXF"
+        "FFFFF", "FPPPF", "FPPPF"
     };
     private static final String[] LAYER_1 = {
-        "IPPPI", "A___P", "P___P", "F___F"
+        "IPPPI", "A___P", "P___P"
     };
     private static final String[] LAYER_2 = {
-        "IPSPI", "P___P", "P___P", "F___F"
+        "IPSPI", "P___P", "P___P"
     };
     private static final String[] LAYER_3 = {
-        "IPPPI", "P___P", "P___P", "F___F"
+        "IPPPI", "P___P", "P___P"
     };
     private static final String[] LAYER_4 = {
-        "FFFFF", "FPPPF", "FPPPF", "FFFFF"
+        "FFFFF", "FPPPF", "FPPPF"
     };
 
     public LanteanTransporterMergeHelper(LanteanTransporterBE transporter) {
