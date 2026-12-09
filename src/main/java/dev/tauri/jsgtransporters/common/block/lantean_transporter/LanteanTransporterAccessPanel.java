@@ -44,6 +44,7 @@ public class LanteanTransporterAccessPanel extends TickableBEBlock implements II
                 defaultBlockState()
                         .setValue(JSGProperties.FACING_HORIZONTAL_PROPERTY, Direction.EAST)
                         .setValue(BlockStateProperties.WATERLOGGED, false)
+                        .setValue(JSGProperties.RENDER_BLOCK_PROPERTY, true)
         );
     }
 
@@ -65,7 +66,10 @@ public class LanteanTransporterAccessPanel extends TickableBEBlock implements II
 
     @Override
     protected void createBlockStateDefinition(@Nonnull Builder<Block, BlockState> blockStateBuilder) {
-        blockStateBuilder.add(JSGProperties.FACING_HORIZONTAL_PROPERTY).add(BlockStateProperties.WATERLOGGED);
+        blockStateBuilder
+            .add(JSGProperties.FACING_HORIZONTAL_PROPERTY)
+            .add(BlockStateProperties.WATERLOGGED)
+            .add(JSGProperties.RENDER_BLOCK_PROPERTY);
         super.createBlockStateDefinition(blockStateBuilder);
     }
 
