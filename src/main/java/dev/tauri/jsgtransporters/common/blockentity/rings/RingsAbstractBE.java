@@ -478,6 +478,11 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
 
     public void renameRings(String newName) {
         initRingsPos();
+        // Check if SOMEHOW rings are not in the network and fix that
+        var map = RingsNetwork.INSTANCE.getAddresses(ringsPos);
+        if (map == null)
+            generateAddresses(false);
+        // -----------------------------------------------------------
         RingsNetwork.INSTANCE.renameRings(ringsPos, newName);
         ringsPos.setName(newName);
         setChanged();
@@ -659,6 +664,7 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
                 .tryType(CoreStateTypes.GUI_STATE, () -> new RingsContainerGuiState(getConfig()))
                 .tryType(CoreStateTypes.GUI_UPDATE, RingsContainerGuiUpdate::new)
                 .tryType(CoreStateTypes.RENDERER_STATE, RingsRendererState::new)
+                .tryType(CoreStateTypes.BIOME_OVERRIDE_STATE, BiomeOverrideState::new)
                 .orElseThrow(this);
     }
 
@@ -682,6 +688,9 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
                     energyTransferredLastTick = guiUpdate.transferredLastTick;
                     pageProgress = (short) guiUpdate.pageProgress;
                     setChanged();
+                })
+                .tryType(CoreStateTypes.BIOME_OVERRIDE_STATE, () -> {
+                    // TODO: Handle biome overrides from GUI item set
                 })
                 .run();
     }
