@@ -63,6 +63,10 @@ public class JSGTLanguageProvider extends CoreLanguageProvider {
         add("gui." + JSGTransporters.MOD_ID + ".config_child.general", "General");
         add("gui." + JSGTransporters.MOD_ID + ".config_child.energy", "Energy");
 
+        // TODO: Refactor to max_crystals
+        add("gui.jsg.ingame_config.max_capacitors.title", "Max crystals");
+        add("gui.jsg.ingame_config.max_capacitors.comment", "How many Energy Crystals can be inserted in rings");
+
         //Subtitles
         addAllSubtitles(JSGTSoundEvents.class);
     }
