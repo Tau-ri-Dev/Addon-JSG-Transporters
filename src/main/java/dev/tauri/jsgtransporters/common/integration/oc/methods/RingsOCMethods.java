@@ -28,13 +28,13 @@ public class RingsOCMethods extends AbstractOCMethods<RingsAbstractBE> {
     }
     
     @Callback("abortDialing")
-    public final Object[] abortDialing() {
+    public final Object[] abortDialing(Context ctx, Arguments args) {
         deviceTile.clearDialedAddress();
         return new Object[]{true};
     }
 
     @Callback("isDialing")
-    public final Object[] isDialing() {
+    public final Object[] isDialing(Context ctx, Arguments args) {
         return new Object[]{deviceTile.getDialedAddress().getSize() > 0 && !deviceTile.busy};
     }
 
@@ -112,7 +112,7 @@ public class RingsOCMethods extends AbstractOCMethods<RingsAbstractBE> {
     }
 
     @Callback("getDialedAddress")
-    public final Object[] getDialedAddress() {
+    public final Object[] getDialedAddress(Context ctx, Arguments args) {
         var address = deviceTile.getDialedAddress();
         var toReturn = new Object[address.getSize()];
         for (int i = 0; i < address.getSize(); i++) {
@@ -122,7 +122,7 @@ public class RingsOCMethods extends AbstractOCMethods<RingsAbstractBE> {
     }
 
     @Callback("getRingsAddress")
-    public final Object[] getRingsAddress() {
+    public final Object[] getRingsAddress(Context ctx, Arguments args) {
         var a = new HashMap<String, List<String>>();
         for (var symbolType : SymbolType.values(JSGTSymbolUsages.RINGS.get())) {
             var address = deviceTile.getRingsAddress(symbolType);
@@ -133,22 +133,22 @@ public class RingsOCMethods extends AbstractOCMethods<RingsAbstractBE> {
     }
 
     @Callback("getEnergyStored")
-    public final Object[] getEnergyStored() {
+    public final Object[] getEnergyStored(Context ctx, Arguments args) {
         return new Object[]{deviceTile.getEnergyStorage().getTrueEnergyStored()};
     }
 
     @Callback("getMaxEnergyStored")
-    public final Object[] getMaxEnergyStored() {
+    public final Object[] getMaxEnergyStored(Context ctx, Arguments args) {
         return new Object[]{deviceTile.getEnergyStorage().getTrueMaxEnergyStored()};
     }
 
     @Callback("getSymbolType")
-    public final Object[] getSymbolType() {
+    public final Object[] getSymbolType(Context ctx, Arguments args) {
         return new Object[]{deviceTile.getSymbolType().toString()};
     }
 
     @Callback("getSymbolsMap")
-    public final Object[] getSymbolsMap() {
+    public final Object[] getSymbolsMap(Context ctx, Arguments args) {
         return new Object[]{Arrays.stream(deviceTile.getSymbolType().getValues()).map(s -> s.getEnglishName()).toList()};
     }
 
@@ -168,29 +168,31 @@ public class RingsOCMethods extends AbstractOCMethods<RingsAbstractBE> {
     }
 
     @Callback("getName")
-    public final Object[] getName() {
+    public final Object[] getName(Context ctx, Arguments args) {
         return new Object[]{deviceTile.getRingsName()};
     }
 
     @Callback("setName")
-    public final void setName(Context ctx, Arguments args) {
+    public final Object[] setName(Context ctx, Arguments args) {
         var name = args.checkString(0);
         deviceTile.renameRings(name);
+        return new Object[]{};
     }
 
     @Callback("canTransportCrossDim")
-    public final Object[] canTransportCrossDim() {
+    public final Object[] canTransportCrossDim(Context ctx, Arguments args) {
         return new Object[]{deviceTile.canTransportCrossDim()};
     }
 
     @Callback("getOffset")
-    public final Object[] getOffset() {
+    public final Object[] getOffset(Context ctx, Arguments args) {
         return new Object[]{deviceTile.getVerticalOffset()};
     }
 
     @Callback("setOffset")
-    public final void setOffset(Context ctx, Arguments args) {
+    public final Object[] setOffset(Context ctx, Arguments args) {
         var offset = args.checkInteger(0);
         deviceTile.setVerticalOffset(offset);
+        return new Object[]{};
     }
 }

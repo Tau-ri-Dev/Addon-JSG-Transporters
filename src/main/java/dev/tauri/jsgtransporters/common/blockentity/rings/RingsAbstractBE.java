@@ -317,7 +317,20 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
                 JSGCorePacketHandler.sendToServer(new StateUpdateRequestToServer(getBlockPos(), CoreStateTypes.GUI_STATE.get()));
             }
         }
+        getDeviceHolder().onLoad();
         super.onLoad();
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        getDeviceHolder().disconnectFromWirelessNetwork();
+        super.onChunkUnloaded();
+    }
+
+    @Override
+    public void setRemoved() {
+        getDeviceHolder().onUnload();
+        super.setRemoved();
     }
 
     public void regenerateRings() {
