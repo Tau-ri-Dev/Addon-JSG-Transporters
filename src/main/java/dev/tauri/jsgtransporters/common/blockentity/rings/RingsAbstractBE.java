@@ -529,6 +529,7 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
                 if (context.getBoolean("playEnd")) {
                     JSGSoundHelper.playSoundEvent(level, getCenterTransportPos(), JSGTSoundEvents.RINGS_TRANSPORT_END);
                 } else if (context.getBoolean("start")) {
+                    getDeviceHolder().sendSignal("rings_transport_start");
                     rendererState.startAnimation(level.getGameTime());
                     setChanged();
                     getAndSendState(CoreStateTypes.RENDERER_STATE.get());
@@ -553,6 +554,7 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
                     ChunkManager.unforceChunk((ServerLevel) level, new ChunkPos(getBlockPos()));
                     busy = false;
                     targetRings = null;
+                    getDeviceHolder().sendSignal("rings_transport_end");
                     return;
                 } else if (context.getBoolean("tp") && context.contains("index")) {
                     if (targetRings == null) return;
