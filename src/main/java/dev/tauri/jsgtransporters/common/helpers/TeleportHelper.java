@@ -153,7 +153,15 @@ public class TeleportHelper {
     public enum SwapFailurePowerSide {
         OK,
         LOCAL,
-        REMOTE,
+        REMOTE,;
+
+        public SwapFailurePowerSide other() {
+            return switch (this) {
+                case OK -> throw new UnsupportedOperationException("SwapFailurePowerSide.OK has no other side");
+                case LOCAL -> REMOTE;
+                case REMOTE -> LOCAL;
+            };
+        }
     }
 
     public static SwapFailurePowerSide rotateAndSwapVolumes(@Nonnull Volume a, @Nonnull Volume b, Function<Object, Long> energyConsumptionLocal, Function<Object, Long> energyConsumptionRemote, TransportPowerConsumer powerConsumer) {

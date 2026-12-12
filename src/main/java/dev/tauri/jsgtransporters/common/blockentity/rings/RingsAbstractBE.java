@@ -33,8 +33,10 @@ import dev.tauri.jsgcore.common.util.*;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Random;
 
 import javax.annotation.Nonnull;
@@ -560,7 +562,7 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
                 if (context.getBoolean("playEnd")) {
                     JSGSoundHelper.playSoundEvent(level, getCenterTransportPos(), JSGTSoundEvents.RINGS_TRANSPORT_END);
                 } else if (context.getBoolean("start")) {
-                    getDeviceHolder().sendSignal("rings_transport_start");
+                    getDeviceHolder().sendSignal("rings_transport_start", !slave);
                     rendererState.startAnimation(level.getGameTime());
                     setChanged();
                     getAndSendState(CoreStateTypes.RENDERER_STATE.get());
@@ -582,7 +584,7 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
                     ChunkManager.unforceChunk((ServerLevel) level, new ChunkPos(getBlockPos()));
                     busy = false;
                     targetRings = null;
-                    getDeviceHolder().sendSignal("rings_transport_end");
+                    getDeviceHolder().sendSignal("rings_transport_end", !slave);
                     return;
                 } else if (context.getBoolean("tp") && context.getBoolean("slave")) {
                     if (targetRings == null) return;
@@ -604,6 +606,10 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
                                 targetRings.getBlockEntity().energyStorage.extractLongEnergy(r, false);
                             }
                         );
+                        if (sucess != SwapFailurePowerSide.OK) {
+                            getDeviceHolder().sendSignal("rings_transport_failure_"+sucess.toString().toLowerCase(Locale.ROOT));
+                            targetRings.getBlockEntity().getDeviceHolder().sendSignal("rings_transport_failure_"+sucess.other().toString().toLowerCase(Locale.ROOT));
+                        }
                         
 
                     } catch (IllegalArgumentException e) {
