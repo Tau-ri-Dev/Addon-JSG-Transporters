@@ -144,12 +144,19 @@ public class TeleportHelper {
          * 
          * @param energySumLocal the sum of the energy of all blocks and entities being teleported from the local volume
          * @param energySumRemote the sum of the energy of all blocks and entities being teleported from the remote volume
-         * @throws IllegalStateException if insufficient power is present
+         * @throws IllegalStateException if insufficient power is present with the error message stating which end had insufficient power ("local" or "remote")
+         * @implSpec local should be checked first where energy is drawn from both sides
          */
         void consumeTransportPower(long energySumLocal, long energySumRemote) throws IllegalStateException;
     }
 
-    public static boolean rotateAndSwapVolumes(@Nonnull Volume a, @Nonnull Volume b, Function<Object, Long> energyConsumptionLocal, Function<Object, Long> energyConsumptionRemote, TransportPowerConsumer powerConsumer) {
+    public enum SwapFailurePowerSide {
+        OK,
+        LOCAL,
+        REMOTE,
+    }
+
+    public static SwapFailurePowerSide rotateAndSwapVolumes(@Nonnull Volume a, @Nonnull Volume b, Function<Object, Long> energyConsumptionLocal, Function<Object, Long> energyConsumptionRemote, TransportPowerConsumer powerConsumer) {
         Quaternionf abRotOffset = a.getRotOffset(b);
         Quaternionf baRotOffset = b.getRotOffset(a);
         if (!a.getShapeSize().equals(b.getRotatedShapeSize(abRotOffset))) {
@@ -177,11 +184,15 @@ public class TeleportHelper {
             powerConsumer.consumeTransportPower(blocksCost.getKey() + entitiesCost.getKey(), blocksCost.getValue() + entitiesCost.getValue());}
         catch (IllegalStateException e) {
             JSGTransporters.logger.info("Insufficient power to transport between volumes %s and %s, required: %sRF local, %sRF remote".formatted(a, b, blocksCost.getKey() + entitiesCost.getKey(), blocksCost.getValue() + entitiesCost.getValue()));
-            return false;
+            return switch (e.getMessage()) {
+                case "local" -> SwapFailurePowerSide.LOCAL;
+                case "remote" -> SwapFailurePowerSide.REMOTE;
+                default -> throw new RuntimeException("IllegalStateException thrown by powerConsumer with unexpected message", e);
+            };
         }
         blocksResult.getValue().run();
         entitiesResult.getValue().run();
-        return true;
+        return SwapFailurePowerSide.OK;
     }
 
     private static Map.Entry<Map.Entry<Long, Long>, Runnable> setupTeleportBlocks(@Nonnull Stream<Map.Entry<BlockPos, BlockPos>> poses,@Nonnull Level localLevel,@Nonnull  Level remoteLevel, @Nonnull Quaternionf abRotOffset, @Nonnull Quaternionf baRotOffset, Function<Object, Long> energyConsunptionLocal, Function<Object, Long> energyConsunptionRemote) {

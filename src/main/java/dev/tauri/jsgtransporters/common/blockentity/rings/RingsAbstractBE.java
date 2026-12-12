@@ -46,6 +46,7 @@ import dev.tauri.jsgtransporters.common.energy.EnergyRequiredToOperateRings;
 import dev.tauri.jsgtransporters.common.entity.RingsAddressData;
 import dev.tauri.jsgtransporters.common.helpers.TeleportHelper;
 import dev.tauri.jsgtransporters.common.helpers.UntransportableBlockException;
+import dev.tauri.jsgtransporters.common.helpers.TeleportHelper.SwapFailurePowerSide;
 import dev.tauri.jsgtransporters.common.helpers.TeleportHelper.Volume;
 import dev.tauri.jsgtransporters.common.registry.JSGTItems;
 import dev.tauri.jsgtransporters.common.registry.JSGTNotebookPageTypes;
@@ -564,18 +565,23 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
                     if (targetRings == null) return;
                     JSGTransporters.logger.debug("Transporter power draw: {} and {}", energyToOperate.keepAlive, targetRings.getBlockEntity().energyToOperate.keepAlive);
                         try{
-                        boolean sucess = TeleportHelper.rotateAndSwapVolumes(
+                        SwapFailurePowerSide sucess = TeleportHelper.rotateAndSwapVolumes(
                             getTransportVolume(),
                             targetRings.getBlockEntity().getTransportVolume(),
                             energyToOperate::getEnergyForTransport,
                             targetRings.getBlockEntity().energyToOperate::getEnergyForTransport,
                             (l, r) -> {
-                                if (energyStorage.canFullyExtract(l) && targetRings.getBlockEntity().energyStorage.canFullyExtract(r)) {
-                                    energyStorage.extractLongEnergy(l, false);
-                                    targetRings.getBlockEntity().energyStorage.extractLongEnergy(r, false);
-                                } else throw new IllegalStateException("Not enough energy to transport");
+                                if (!energyStorage.canFullyExtract(l)) {
+                                    throw new IllegalStateException("local");
+                                }
+                                if (!targetRings.getBlockEntity().energyStorage.canFullyExtract(r)) {
+                                    throw new IllegalStateException("remote");
+                                }
+                                energyStorage.extractLongEnergy(l, false);
+                                targetRings.getBlockEntity().energyStorage.extractLongEnergy(r, false);
                             }
                         );
+                        
 
                     } catch (IllegalArgumentException e) {
                         JSGTransporters.logger.error("Error while transporting", e);
