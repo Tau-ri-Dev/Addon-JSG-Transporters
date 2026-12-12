@@ -615,6 +615,9 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
                     } catch (IllegalArgumentException e) {
                         JSGTransporters.logger.error("Error while transporting", e);
                     } catch (UntransportableBlockException e) {
+                        final String UNTRANSPORTABLE_BLOCK_ERROR_SIGNAL = "rings_transport_failure_untransportable_block"; 
+                        getDeviceHolder().sendSignal(UNTRANSPORTABLE_BLOCK_ERROR_SIGNAL);
+                        targetRings.getBlockEntity().getDeviceHolder().sendSignal(UNTRANSPORTABLE_BLOCK_ERROR_SIGNAL);
                         JSGTransporters.logger.info("Transport failed due to untransportable block", e);
                     }
                     return;
