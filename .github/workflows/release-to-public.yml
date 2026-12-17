@@ -15,6 +15,7 @@ jobs:
     outputs:
       release_tag: ${{ steps.version.outputs.release_tag }}
       mode: ${{ steps.version.outputs.mode }}
+      cf_title: ${{ steps.changelog.outputs.cf_title }}
 
     steps:
       - name: Checkout sourcecode
@@ -125,14 +126,25 @@ jobs:
         run: ls -la build/.jsg_builds/
 
       - name: Generate release notes and remove news fragments
+        id: changelog
         env:
           MODE: ${{ steps.version.outputs.mode }}
           VERSION: ${{ steps.version.outputs.release_version }}
         run: |
           set -euo pipefail
 
+          FULL_NOTES_FILE="$RUNNER_TEMP/full-release-notes.md"
           NOTES_FILE="$RUNNER_TEMP/release-notes.md"
-          towncrier build --draft --version "$VERSION" > "$NOTES_FILE"
+          towncrier build --draft --version "$VERSION" > "$FULL_NOTES_FILE"
+          CF_TITLE="$(head -n 1 "$FULL_NOTES_FILE")"
+          if [[ "$CF_TITLE" != \#* ]]; then
+            echo "::error::Towncrier draft did not start with a Markdown title."
+            exit 1
+          fi
+          printf 'cf_title=%s\n' "$CF_TITLE" >> "$GITHUB_OUTPUT"
+          awk 'NR == 1 { next } !started && /^[[:space:]]*$/ { next } { started = 1; print }' \
+            "$FULL_NOTES_FILE" > "$NOTES_FILE"
+
           if [ "$MODE" = "dev" ]; then
             echo "Dev release: leaving news fragments untouched."
             exit 0
@@ -182,6 +194,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       RELEASE_TAG: ${{ needs.build-and-release.outputs.release_tag }}
+      CF_TITLE: ${{ needs.build-and-release.outputs.cf_title }}
 
     steps:
       - name: Download the jars and the changelog from the release
@@ -193,6 +206,10 @@ jobs:
             --pattern "jsg-transporters-$RELEASE_TAG.jar" \
             --pattern "jsg-transporters-$RELEASE_TAG-javadoc.jar"
           gh release view "$RELEASE_TAG" --repo Tau-ri-Dev/Addon-JSG-Transporters --json body --jq .body > dist/changelog.md
+          {
+            printf '%s\n\n' "$CF_TITLE"
+            cat dist/changelog.md
+          } > dist/curseforge-changelog.md
           ls -la dist
           cat dist/changelog.md
 
@@ -257,7 +274,7 @@ jobs:
           PROJECT_ID: 1251933
           NAME: jsg-transporters-${{ needs.build-and-release.outputs.release_tag }}
           RELEASE_TYPE: ${{ steps.type.outputs.type }}
-          CHANGELOG: dist/changelog.md
+          CHANGELOG: dist/curseforge-changelog.md
           MOD_JAR: dist/jsg-transporters-${{ needs.build-and-release.outputs.release_tag }}.jar
           JAVADOC_JAR: dist/jsg-transporters-${{ needs.build-and-release.outputs.release_tag }}-javadoc.jar
           MINECRAFT_VERSION: 1.20.1
