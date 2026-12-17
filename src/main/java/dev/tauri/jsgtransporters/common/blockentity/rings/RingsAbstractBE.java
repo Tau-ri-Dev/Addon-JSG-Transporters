@@ -26,11 +26,13 @@ import dev.tauri.jsgcore.common.sound.JSGSoundHelper;
 import dev.tauri.jsgcore.common.state.BiomeOverrideState;
 import dev.tauri.jsgcore.common.symbol.SymbolInterface;
 import dev.tauri.jsgcore.common.symbol.SymbolType;
+import dev.tauri.jsgcore.common.symbol.SymbolUtil;
 import dev.tauri.jsgcore.common.symbol.address.IAddress;
 import dev.tauri.jsgcore.common.symbol.pointoforigin.PointOfOrigin;
 import dev.tauri.jsgcore.common.util.*;
 import dev.tauri.jsgtransporters.JSGTransporters;
 import dev.tauri.jsgtransporters.common.blockentity.controller.AbstractRingsCPBE;
+import dev.tauri.jsgtransporters.common.blockentity.rings.RingsAbstractBE.RingsUpgradeEnum;
 import dev.tauri.jsgtransporters.common.config.ingame.RingsConfigOptions;
 import dev.tauri.jsgtransporters.common.energy.EnergyRequiredToOperateRings;
 import dev.tauri.jsgtransporters.common.entity.RingsAddressData;
@@ -83,7 +85,8 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
 
     protected Map<SymbolType<?>, RingsAddress> addressMap = new HashMap<>();
     protected RingsPos ringsPos;
-    protected int verticalOffset = 0;
+
+	protected int verticalOffset = 0;
     protected final RingsAddressDynamic dialedAddress = new RingsAddressDynamic(getSymbolType());
 
     public static final int BIOME_OVERRIDE_SLOT = 10;
@@ -315,7 +318,20 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
                 JSGCorePacketHandler.sendToServer(new StateUpdateRequestToServer(getBlockPos(), CoreStateTypes.GUI_STATE.get()));
             }
         }
+        getDeviceHolder().onLoad();
         super.onLoad();
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        getDeviceHolder().disconnectFromWirelessNetwork();
+        super.onChunkUnloaded();
+    }
+
+    @Override
+    public void setRemoved() {
+        getDeviceHolder().onUnload();
+        super.setRemoved();
     }
 
     public void regenerateRings() {
@@ -527,6 +543,7 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
                 if (context.getBoolean("playEnd")) {
                     JSGSoundHelper.playSoundEvent(level, getCenterTransportPos(), JSGTSoundEvents.RINGS_TRANSPORT_END);
                 } else if (context.getBoolean("start")) {
+                    getDeviceHolder().sendSignal("rings_transport_start");
                     rendererState.startAnimation(level.getGameTime());
                     setChanged();
                     getAndSendState(CoreStateTypes.RENDERER_STATE.get());
@@ -551,6 +568,7 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
                     ChunkManager.unforceChunk((ServerLevel) level, new ChunkPos(getBlockPos()));
                     busy = false;
                     targetRings = null;
+                    getDeviceHolder().sendSignal("rings_transport_end");
                     return;
                 } else if (context.getBoolean("tp") && context.contains("index")) {
                     if (targetRings == null) return;
@@ -1008,4 +1026,29 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
         updatePowerTier();
         sendState(CoreStateTypes.BIOME_OVERRIDE_STATE.get(), new BiomeOverrideState(determineBiomeOverride()));
     }
+
+    // Required for Computer integration
+    
+    public RingsAddress getDialedAddress() {
+        return dialedAddress.toImmutable();
+    }
+
+    public void clearDialedAddress() {
+        dialedAddress.clear();
+        setChanged();
+    }
+
+    public SymbolInterface getSymbolFromNameIndex(Object symbol) throws IllegalArgumentException {
+        return SymbolUtil.getSymbolFromNameIndexOrThrow(getSymbolType(), symbol);
+    }
+
+    public List<Map<SymbolType<?>, RingsAddress>> getAvailableRingsAddresses(Optional<? extends SymbolType<?>> specificType) {
+        return RingsNetwork.INSTANCE.getAll()
+            .entrySet()
+            .parallelStream()
+            .filter(e -> specificType.map(t -> e.getKey().getSymbolType().equals(t)).orElse(true) && !e.getKey().equals(this.ringsPos) && !RingsNetwork.INSTANCE.isOutOfRange(this.ringsPos, e.getKey(), this.canTransportCrossDim()))
+            .map(Map.Entry::getValue)
+            .toList();
+    }
+
 }
