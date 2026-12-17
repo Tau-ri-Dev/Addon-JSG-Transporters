@@ -1,0 +1,24 @@
+[tool.towncrier]
+name = "JSG: Rings and Transporters"
+directory = "changes"
+template = "towncrier:default.md"
+filename = "CHANGELOG.MD"
+issue_format = "[#{issue}](https://github.com/Tau-ri-Dev/Addon-JSG-Transporters/issues/{issue})"
+wrap = true
+issue_pattern = "\\d+"
+[[tool.towncrier.type]]
+directory = "add"
+name = "Added"
+[[tool.towncrier.type]]
+directory = "change"
+name = "Changed"
+[[tool.towncrier.type]]
+directory = "rem"
+name = "Removed"
+[[tool.towncrier.type]]
+directory = "fix"
+name = "Fixed"
+[[tool.towncrier.type]]
+name = "Misc"
+showcontent = false
+check = false
