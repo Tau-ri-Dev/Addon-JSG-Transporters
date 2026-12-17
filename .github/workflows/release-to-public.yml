@@ -11,7 +11,7 @@ permissions:
 jobs:
   build-and-release:
     runs-on: ubuntu-latest
-    if: startsWith(github.event.head_commit.message, 'release')
+    if: contains(github.event.head_commit.message, 'release')
     outputs:
       release_tag: ${{ steps.version.outputs.release_tag }}
       mode: ${{ steps.version.outputs.mode }}
@@ -37,8 +37,8 @@ jobs:
         run: |
           set -euo pipefail
 
-          SUBJECT="$(git log -1 --format=%s "$GITHUB_SHA")"
-          case "$SUBJECT" in
+          COMMAND="$(git log -1 --format=%b "$GITHUB_SHA" | awk 'NF { print; exit }' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+          case "$COMMAND" in
             release)
               MODE="dev"
               ;;
@@ -49,7 +49,7 @@ jobs:
               MODE="public"
               ;;
             *)
-              echo "Release commit subject must be 'release', 'release dev', or 'release public'."
+              echo "The first non-empty line of the commit body must be 'release', 'release dev', or 'release public'."
               exit 1
               ;;
           esac
@@ -140,9 +140,10 @@ jobs:
 
           towncrier build --yes --version "$VERSION"
 
-          git add -u -- changes
+          git restore --staged -- CHANGELOG.MD
+
           if git diff --cached --quiet; then
-            echo "No news fragments were removed; skipping fragment commit."
+            echo "No news fragments were staged; skipping fragment commit."
             exit 0
           fi
 
@@ -154,8 +155,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           {
-            printf 'chore: remove news fragments for %s\n\n' "$VERSION"
-            cat "$NOTES_FILE"
+            printf 'removed changelog fragments for %s' "$VERSION"
           } > "$RUNNER_TEMP/commit-message.txt"
           git commit -F "$RUNNER_TEMP/commit-message.txt"
           git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
