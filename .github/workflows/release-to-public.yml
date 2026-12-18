@@ -2,23 +2,27 @@ name: Release
 
 on:
   push:
-    tags:
-      - '*' # Run when any tag is pushed
+    branches:
+      - '**'
 
 permissions:
   contents: write
 
 jobs:
   build-and-release:
+    if: ${{ contains(github.event.head_commit.message, 'release') }}
     runs-on: ubuntu-latest
     outputs:
-      minecraft-versions: ${{ steps.versions.outputs.list }}
+      minecraft_versions: ${{ steps.versions.outputs.list }}
+      release_mode: ${{ steps.version.outputs.mode }}
+      release_version: ${{ steps.version.outputs.release_version }}
+      cf_title: ${{ steps.changelog.outputs.cf_title }}
 
     steps:
       - name: Checkout sourcecode
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # the changelog needs the whole history and tags
+          fetch-depth: 0
 
       - name: Setup Java (JDK)
         uses: actions/setup-java@v5
@@ -30,101 +34,247 @@ jobs:
       - name: Setup permissions for Gradle wrapper
         run: chmod +x gradlew
 
-      # The publish job runs once for each of them
+      - name: Read release command from commit body
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          BODY="$(git show -s --format=%b "$GITHUB_SHA")"
+          COMMAND="$(printf '%s\n' "$BODY" | sed '/^[[:space:]]*$/d' | head -n 1 | tr -d '\r')"
+
+          case "$COMMAND" in
+            release|release\ dev)
+              MODE=dev
+              ;;
+            "release public")
+              MODE=public
+              ;;
+            *)
+              echo "::error::The first non-empty line of the commit body must be 'release', 'release dev', or 'release public'."
+              exit 1
+              ;;
+          esac
+
+          GRADLE_VERSION="$(sed -n 's/^mod_version=//p' gradle.properties | head -n 1)"
+          if [[ -z "$GRADLE_VERSION" ]]; then
+            echo "::error::Could not read mod_version from gradle.properties."
+            exit 1
+          fi
+          BASE_VERSION="${GRADLE_VERSION%-Dev*}"
+          if [[ "$MODE" == dev ]]; then
+            BUILD_TIMESTAMP="$(date -u +%Y%m%d-%H%M%S)"
+            MOD_VERSION="${BASE_VERSION}-Dev"
+            RELEASE_VERSION="${MOD_VERSION}${BUILD_TIMESTAMP}"
+          else
+            BUILD_TIMESTAMP=""
+            MOD_VERSION="$BASE_VERSION"
+            RELEASE_VERSION="$BASE_VERSION"
+          fi
+
+          {
+            echo "mode=$MODE"
+            echo "mod_version=$MOD_VERSION"
+            echo "build_timestamp=$BUILD_TIMESTAMP"
+            echo "release_version=$RELEASE_VERSION"
+          } >> "$GITHUB_OUTPUT"
+
       - name: List Minecraft versions
         id: versions
-        run: echo "list=$(ls -d versions/*/ | xargs -n 1 basename | sort -V | jq --raw-input . | jq --slurp --compact-output .)" | tee -a "$GITHUB_OUTPUT"
+        shell: bash
+        run: |
+          set -euo pipefail
+          versions=()
+          for properties in versions/*/gradle.properties; do
+            versions+=("$(basename "$(dirname "$properties")")")
+          done
+          if [[ ${#versions[@]} -eq 0 ]]; then
+            echo "::error::No version modules were found."
+            exit 1
+          fi
+          version_json="$(printf '%s\n' "${versions[@]}" | sort -V | jq --raw-input --slurp --compact-output 'split("\n")[:-1]')"
+          echo "list=$version_json" >> "$GITHUB_OUTPUT"
 
-      # The tag is the version of the mod without any Minecraft version (for example 26.2.0-Beta)
+      - name: Install Towncrier
+        run: python -m pip install towncrier
+
       - name: Run datagen
-        run: xvfb-run -a ./gradlew runData -Pbuilding_release=true -Pmod_version=${{ github.ref_name }}
-
-      #- name: Build server-jar
-      #  run: ./gradlew server:jar -Pbuilding_release=true -Pmod_version=${{ github.ref_name }}
+        env:
+          MOD_VERSION: ${{ steps.version.outputs.mod_version }}
+          BUILD_TIMESTAMP: ${{ steps.version.outputs.build_timestamp }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle_args=(-Pbuilding_release=true "-Pmod_version=$MOD_VERSION")
+          if [[ -n "$BUILD_TIMESTAMP" ]]; then
+            gradle_args+=("-Pbuild_timestamp=$BUILD_TIMESTAMP")
+          fi
+          xvfb-run -a ./gradlew runData "${gradle_args[@]}"
 
       - name: Build project & gen JavaDoc
         env:
-          # through a variable, so the token is never pasted into the script itself
+          MOD_VERSION: ${{ steps.version.outputs.mod_version }}
+          BUILD_TIMESTAMP: ${{ steps.version.outputs.build_timestamp }}
           FASTSTATS_TOKEN: ${{ secrets.FASTSTATS_TOKEN }}
-        run: ./gradlew build plainJavadocJar -Pbuilding_release=true -Pmod_version=${{ github.ref_name }} -Pfaststats_token="$FASTSTATS_TOKEN"
-
-      - name: Verify generated files
-        run: ls -la build/.jsg_builds/
-
-      # Commits of this repository since the previous tag
-      - name: Generate changelog
+        shell: bash
         run: |
-          # only the main line of history, so tags of other merged branches are not used
-          previous=$(git describe --tags --abbrev=0 --first-parent "$GITHUB_SHA^" 2> /dev/null || true)
-          echo "Changes since: ${previous:-the first commit}"
+          set -euo pipefail
+          gradle_args=(-Pbuilding_release=true "-Pmod_version=$MOD_VERSION" "-Pfaststats_token=$FASTSTATS_TOKEN")
+          if [[ -n "$BUILD_TIMESTAMP" ]]; then
+            gradle_args+=("-Pbuild_timestamp=$BUILD_TIMESTAMP")
+          fi
+          ./gradlew build plainJavadocJar "${gradle_args[@]}"
 
-          # names after @ are in a code block, because GitHub would notify users with those names
-          commits=$(git log --no-merges --format='- %s' "${previous:+$previous..}$GITHUB_SHA" | sed -E 's/@([A-Za-z0-9_-]+)/`@\1`/g')
-          printf '## Changes\n%s\n' "${commits:-- No changes}" | tee build/changelog.md
-
-      # Every Minecraft version has its own release with the tag <minecraft version>-<mod version>,
-      # because JitPack can find only one jar by the tag
-      - name: Create releases in target repository
+      - name: Package release assets
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: Tau-ri-Dev/Addon-JSG-Transporters
-          MOD_VERSION: ${{ github.ref_name }}
+          RELEASE_VERSION: ${{ steps.version.outputs.release_version }}
+          MINECRAFT_VERSIONS: ${{ steps.versions.outputs.list }}
+        shell: bash
         run: |
-          set -e
-
-          # check everything before the first release is created
-          for dir in versions/*/; do
-            name="jsg-transporters-$(basename "$dir")-$MOD_VERSION"
-            (cd "$dir/build/docs/javadoc" && zip -qr "$GITHUB_WORKSPACE/build/.jsg_builds/$name-javadoc-html.zip" .)
-            ls "build/.jsg_builds/$name.jar" "build/.jsg_builds/$name-javadoc.jar"
+          set -euo pipefail
+          mkdir -p build/.jsg_builds
+          mapfile -t versions < <(jq --raw-output '.[]' <<< "$MINECRAFT_VERSIONS")
+          for minecraft_version in "${versions[@]}"; do
+            base="jsg-transporters-${minecraft_version}-${RELEASE_VERSION}"
+            javadoc_dir="versions/${minecraft_version}/build/docs/javadoc"
+            (
+              cd "$javadoc_dir"
+              zip -qr "$GITHUB_WORKSPACE/build/.jsg_builds/${base}-javadoc-html.zip" .
+            )
           done
+          ls -la build/.jsg_builds/
 
-          for mc in $(ls -d versions/*/ | xargs -n 1 basename | sort -V); do
-            tag="$mc-$MOD_VERSION"
-            file="build/.jsg_builds/jsg-transporters-$tag"
-            files=("$file.jar" "$file-javadoc.jar" "$file-javadoc-html.zip")
-            if gh release view "$tag" > /dev/null 2>&1; then
-              # the workflow was started again
-              gh release upload "$tag" "${files[@]}" --clobber
-              gh release edit "$tag" --notes-file build/changelog.md
+      - name: Generate changelog and remove fragments for public releases
+        id: changelog
+        env:
+          RELEASE_MODE: ${{ steps.version.outputs.mode }}
+          RELEASE_VERSION: ${{ steps.version.outputs.release_version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          FULL_NOTES_FILE="$RUNNER_TEMP/full-release-notes.md"
+          NOTES_FILE="$RUNNER_TEMP/release-notes.md"
+          towncrier build --draft --version "$RELEASE_VERSION" > "$FULL_NOTES_FILE"
+          CF_TITLE="$(head -n 1 "$FULL_NOTES_FILE")"
+          if [[ "$CF_TITLE" != \#* ]]; then
+            echo "::error::Towncrier draft did not start with a Markdown title."
+            exit 1
+          fi
+          printf 'cf_title=%s\n' "$CF_TITLE" >> "$GITHUB_OUTPUT"
+          awk 'NR == 1 { next } !started && /^[[:space:]]*$/ { next } { started = 1; print }' \
+            "$FULL_NOTES_FILE" > "$NOTES_FILE"
+          mkdir -p build
+          cp "$NOTES_FILE" build/changelog.md
+
+          if [[ "$RELEASE_MODE" == dev ]]; then
+            echo "Dev release: leaving news fragments untouched."
+            exit 0
+          fi
+
+          towncrier build --yes --version "$RELEASE_VERSION"
+
+          git restore --staged -- CHANGELOG.MD
+
+          if git diff --cached --quiet; then
+            echo "No news fragments were staged; skipping fragment commit."
+            exit 0
+          fi
+
+          if ! git diff --cached --diff-filter=ACMRT --quiet ||
+             git diff --cached --name-only | grep -qv '^changes/'; then
+            echo "::error::The fragment commit may contain only deletions under changes/."
+            exit 1
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          {
+            printf 'chore: remove changelog fragments for %s\n\n' "$RELEASE_VERSION"
+            cat "$FULL_NOTES_FILE"
+          } > "$RUNNER_TEMP/commit-message.txt"
+          git commit -F "$RUNNER_TEMP/commit-message.txt"
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
+
+      - name: Create a GitHub release for each Minecraft version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_MODE: ${{ steps.version.outputs.mode }}
+          RELEASE_VERSION: ${{ steps.version.outputs.release_version }}
+          MINECRAFT_VERSIONS: ${{ steps.versions.outputs.list }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t versions < <(jq --raw-output '.[]' <<< "$MINECRAFT_VERSIONS")
+          prerelease_args=()
+          if [[ "$RELEASE_MODE" == dev ]]; then
+            prerelease_args=(--prerelease)
+          fi
+
+          for minecraft_version in "${versions[@]}"; do
+            tag="${minecraft_version}-${RELEASE_VERSION}"
+            base="jsg-transporters-${tag}"
+            assets=(
+              "build/.jsg_builds/${base}.jar"
+              "build/.jsg_builds/${base}-javadoc.jar"
+              "build/.jsg_builds/${base}-javadoc-html.zip"
+            )
+            for asset in "${assets[@]}"; do
+              if [[ ! -f "$asset" ]]; then
+                echo "::error::Missing release asset: $asset"
+                exit 1
+              fi
+            done
+
+            title="jsg-transporters-${tag}"
+            if gh release view "$tag" --repo "$GH_REPO" >/dev/null 2>&1; then
+              gh release upload "$tag" "${assets[@]}" --repo "$GH_REPO" --clobber
+              gh release edit "$tag" --repo "$GH_REPO" --title "$title" --notes-file build/changelog.md
             else
-              # the release is published after all files are uploaded, so JitPack can't see it without them
-              gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" --title "jsg-transporters-$tag" --notes-file build/changelog.md
+              gh release create "$tag" "${assets[@]}" --repo "$GH_REPO" --title "$title" \
+                --notes-file build/changelog.md --target "$GITHUB_SHA" "${prerelease_args[@]}"
             fi
           done
 
-  # Publishes the jars of the releases made above to the mod platforms, one Minecraft version at a time
+  # Publishes public releases to the mod platforms, one Minecraft version at a time
   publish-to-mod-platforms:
     needs: build-and-release
-    # Dev versions are only released on GitHub (contains() ignores letter case, so also -dev and -DEV)
-    if: ${{ !contains(github.ref_name, '-Dev') }}
+    if: ${{ needs.build-and-release.outputs.release_mode == 'public' }}
     runs-on: ubuntu-latest
     strategy:
-      fail-fast: false # a failed version doesn't stop the others
       matrix:
-        minecraft: ${{ fromJSON(needs.build-and-release.outputs.minecraft-versions) }}
+        minecraft: ${{ fromJSON(needs.build-and-release.outputs.minecraft_versions) }}
     env:
+      RELEASE_VERSION: ${{ needs.build-and-release.outputs.release_version }}
+      RELEASE_TAG: ${{ matrix.minecraft }}-${{ needs.build-and-release.outputs.release_version }}
+      CF_TITLE: ${{ needs.build-and-release.outputs.cf_title }}
       MINECRAFT_VERSION: ${{ matrix.minecraft }}
-      TAG: ${{ matrix.minecraft }}-${{ github.ref_name }} # the tag of the release of this Minecraft version
-      JAVA_VERSION: 25
+      JAVA_VERSION: '25'
 
     steps:
-      - name: Download the jars and the changelog from the release
+      - name: Download the jars and changelog from the release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p dist
-          gh release download "$TAG" --repo Tau-ri-Dev/Addon-JSG-Transporters --dir dist \
-            --pattern "jsg-transporters-$TAG.jar" \
-            --pattern "jsg-transporters-$TAG-javadoc.jar"
-          gh release view "$TAG" --repo Tau-ri-Dev/Addon-JSG-Transporters --json body --jq .body > dist/changelog.md
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir dist \
+            --pattern "jsg-transporters-$RELEASE_TAG.jar" \
+            --pattern "jsg-transporters-$RELEASE_TAG-javadoc.jar"
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > dist/changelog.md
+          {
+            printf '%s\n\n' "$CF_TITLE"
+            cat dist/changelog.md
+          } > dist/curseforge-changelog.md
           ls -la dist
           cat dist/changelog.md
 
       - name: Pick the release type from the tag
         id: type
+        shell: bash
         run: |
-          case "${GITHUB_REF_NAME,,}" in
+          case "${RELEASE_TAG,,}" in
             *alpha*|*dev*) echo "type=alpha" ;;
             *beta*) echo "type=beta" ;;
             *) echo "type=release" ;;
@@ -137,12 +287,11 @@ jobs:
           modrinth-id: E2uLAGGv
           modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
 
-          # the first file is the main one, the javadoc jar is added to it
           files: |
-            dist/jsg-transporters-${{ env.TAG }}.jar
-            dist/jsg-transporters-${{ env.TAG }}-javadoc.jar
-          name: jsg-transporters-${{ env.TAG }}
-          version: ${{ env.TAG }}
+            dist/jsg-transporters-${{ env.RELEASE_TAG }}.jar
+            dist/jsg-transporters-${{ env.RELEASE_TAG }}-javadoc.jar
+          name: jsg-transporters-${{ env.RELEASE_TAG }}
+          version: ${{ env.RELEASE_TAG }}
           version-type: ${{ steps.type.outputs.type }}
           changelog-file: dist/changelog.md
 
@@ -150,19 +299,16 @@ jobs:
           game-versions: ${{ env.MINECRAFT_VERSION }}
           java: ${{ env.JAVA_VERSION }}
 
-          # replaces the dependencies from mods.toml, where the mod id of Core (jsg_core) is not its Modrinth slug
           dependencies: |
             jsg_core(required){modrinth:4SRPclJp}
 
-      # mc-publish uploads the javadoc jar with the type "Unknown"
       - name: Mark the javadoc jar on Modrinth
         shell: bash
         env:
           MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
           VERSION_ID: ${{ steps.modrinth.outputs.modrinth-version }}
-          JAVADOC_JAR: dist/jsg-transporters-${{ env.TAG }}-javadoc.jar
+          JAVADOC_JAR: dist/jsg-transporters-${{ env.RELEASE_TAG }}-javadoc.jar
         run: |
-          # Modrinth finds the file by its hash
           hash=$(sha1sum "$JAVADOC_JAR" | cut -d ' ' -f 1)
           body=$(jq --null-input --arg hash "$hash" '{file_types: [{algorithm: "sha1", hash: $hash, file_type: "javadoc-jar"}]}')
 
@@ -174,30 +320,26 @@ jobs:
             "https://api.modrinth.com/v2/version/$VERSION_ID"
           echo "Marked $JAVADOC_JAR as a javadoc jar in version $VERSION_ID"
 
-      # Not with mc-publish: it can't set the Client/Server environment, which CurseForge asks for
       - name: Publish to CurseForge
-        shell: bash # also stops the step when curl fails inside a pipe
+        shell: bash
         env:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
           PROJECT_ID: 1251933
-          NAME: jsg-transporters-${{ env.TAG }}
+          NAME: jsg-transporters-${{ env.RELEASE_TAG }}
           RELEASE_TYPE: ${{ steps.type.outputs.type }}
-          CHANGELOG: dist/changelog.md
-          MOD_JAR: dist/jsg-transporters-${{ env.TAG }}.jar
-          JAVADOC_JAR: dist/jsg-transporters-${{ env.TAG }}-javadoc.jar
+          CHANGELOG: dist/curseforge-changelog.md
+          MOD_JAR: dist/jsg-transporters-${{ env.RELEASE_TAG }}.jar
+          JAVADOC_JAR: dist/jsg-transporters-${{ env.RELEASE_TAG }}-javadoc.jar
           LOADER: NeoForge
-          # Slugs of the projects this mod needs, the API takes slugs, not ids (JSG: Core is project 1755900)
           REQUIRED_PROJECTS: jsg-core
         run: |
           API=https://minecraft.curseforge.com/api
 
-          # Downloads from the CurseForge API to a file
-          download() { # <path> <file>
+          download() {
             curl --silent --show-error --fail --header "X-Api-Token: $CURSEFORGE_TOKEN" "$API/$1" > "$2"
           }
 
-          # Uploads a file and prints its id
-          upload() { # <metadata json> <file>
+          upload() {
             echo "$1" > metadata.json
             curl --silent --show-error --fail-with-body --header "X-Api-Token: $CURSEFORGE_TOKEN" \
               --form "metadata=<metadata.json;type=application/json" \
@@ -205,13 +347,11 @@ jobs:
               "$API/projects/$PROJECT_ID/upload-file" | jq --raw-output .id
           }
 
-          # CurseForge sets the Minecraft version, loader, Java version and environment all as "game versions",
-          # each has an id and a type (for example "modloader")
           download game/version-types types.json
           download game/versions versions.json
 
           game_version_ids=()
-          add_game_version() { # <type slug prefix> <name>
+          add_game_version() {
             local id
             id=$(jq --exit-status --arg prefix "$1" --arg name "$2" --slurpfile types types.json '
               [$types[0][] | select(.slug | startswith($prefix)) | .id] as $type_ids
@@ -226,7 +366,6 @@ jobs:
           add_game_version environment Server
           echo "Game version ids: ${game_version_ids[*]}"
 
-          # The main file, with the changelog, game versions and dependencies
           main_metadata=$(jq --null-input \
             --arg name "$NAME" --arg type "$RELEASE_TYPE" --rawfile changelog "$CHANGELOG" \
             --argjson game_versions "$(jq --null-input --compact-output '$ARGS.positional | map(tonumber)' --args "${game_version_ids[@]}")" \
@@ -236,7 +375,6 @@ jobs:
           main_id=$(upload "$main_metadata" "$MOD_JAR")
           echo "Uploaded $MOD_JAR as file $main_id"
 
-          # The javadoc jar is an additional file of the main one and takes its game versions
           javadoc_metadata=$(jq --null-input \
             --arg name "$NAME-javadoc" --arg type "$RELEASE_TYPE" --argjson parent "$main_id" \
             '{displayName: $name, releaseType: $type, changelog: "", changelogType: "markdown", parentFileID: $parent}')
