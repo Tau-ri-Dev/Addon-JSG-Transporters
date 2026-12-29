@@ -86,7 +86,7 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
         super(pType, pPos, pBlockState);
     }
 
-    protected Map<SymbolType<?>, RingsAddress> addressMap = new HashMap<>();
+    protected Map<SymbolType<?>, RingsAddress> addressMap = new LinkedHashMap<>();
     protected RingsPos ringsPos;
 
 	protected int verticalOffset = 0;
@@ -448,9 +448,9 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
             RingsNetwork.INSTANCE.removeRings(ringsPos);
         var level = getLevel();
         if (level == null) return;
-        Random random = new Random(getBlockPos().hashCode() * 31L + level.dimension().location().hashCode());
 
         for (var symbolType : SymbolType.values(JSGTSymbolUsages.RINGS.get())) {
+            Random random = new Random((getBlockPos().hashCode() ^ symbolType.getId().hashCode()) * 31L + (level.dimension().location().hashCode() ^ symbolType.getId().hashCode()));
             var address = getRingsAddress(symbolType);
 
             if (address == null || reset) {
@@ -1044,7 +1044,7 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
     }
 
     // Required for Computer integration
-    
+
     public RingsAddress getDialedAddress() {
         return dialedAddress.toImmutable();
     }
