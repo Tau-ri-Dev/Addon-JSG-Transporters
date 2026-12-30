@@ -6,12 +6,14 @@ import dev.tauri.jsgtransporters.JSGTransporters;
 import dev.tauri.jsgtransporters.client.renderer.blockentity.controller.RingsAncientCPRenderer;
 import dev.tauri.jsgtransporters.client.renderer.blockentity.controller.RingsGoauldCPRenderer;
 import dev.tauri.jsgtransporters.client.renderer.blockentity.controller.RingsOriCPRenderer;
+import dev.tauri.jsgtransporters.client.renderer.blockentity.lantean_transporter.LanteanTransporterRenderer;
 import dev.tauri.jsgtransporters.client.renderer.blockentity.rings.RingsAncientRenderer;
 import dev.tauri.jsgtransporters.client.renderer.blockentity.rings.RingsGoauldRenderer;
 import dev.tauri.jsgtransporters.client.renderer.blockentity.rings.RingsOriRenderer;
 import dev.tauri.jsgtransporters.common.blockentity.controller.RingsAncientCPBE;
 import dev.tauri.jsgtransporters.common.blockentity.controller.RingsGoauldCPBE;
 import dev.tauri.jsgtransporters.common.blockentity.controller.RingsOriCPBE;
+import dev.tauri.jsgtransporters.common.blockentity.lantean_transporter.LanteanTransporterMemberBE;
 import dev.tauri.jsgtransporters.common.blockentity.rings.RingsAncientBE;
 import dev.tauri.jsgtransporters.common.blockentity.rings.RingsGoauldBE;
 import dev.tauri.jsgtransporters.common.blockentity.rings.RingsOriBE;
@@ -36,6 +38,13 @@ public class JSGTBlockEntities {
      * LANTEAN TRANSPORTER
      */
     public static final RegistryObjectWrapper<BlockEntityType<LanteanTransporterBE>> LANTEAN_TRANSPORTER_BE = JSGTransporters.REGISTRY_HELPER.be().register("lantean_transporter_block", RegistryHelper.beSupplier(LanteanTransporterBE::new, JSGTBlocks.LANTEAN_TRANSPORTER_ACCESS_PANEL));
+    public static final RegistryObjectWrapper<BlockEntityType<LanteanTransporterMemberBE>> LANTEAN_TRANSPORTER_MEMBER_BE = JSGTransporters.REGISTRY_HELPER.be().register("lantean_transporter_member_block", RegistryHelper.beSupplier(LanteanTransporterMemberBE::new, List.of(
+         JSGTBlocks.LANTEAN_TRANSPORTER_FRAME,
+         JSGTBlocks.LANTEAN_TRANSPORTER_PANELING,
+         JSGTBlocks.LANTEAN_TRANSPORTER_PLATFORM,
+         JSGTBlocks.LANTEAN_TRANSPORTER_PYLON,
+         JSGTBlocks.LANTEAN_TRANSPORTER_SCREEN
+    )));
 
     public static void init() {
         JSGTransporters.REGISTRY_HELPER.beRenderers(() -> List.of(
@@ -45,7 +54,9 @@ public class JSGTBlockEntities {
 
                 new RegistryHelper.BlockEntityRendererPair<>(RINGS_CP_GOAULD_BE.get(), RingsGoauldCPRenderer::new),
                 new RegistryHelper.BlockEntityRendererPair<>(RINGS_CP_ORI_BE.get(), RingsOriCPRenderer::new),
-                new RegistryHelper.BlockEntityRendererPair<>(RINGS_CP_ANCIENT_BE.get(), RingsAncientCPRenderer::new)
+                new RegistryHelper.BlockEntityRendererPair<>(RINGS_CP_ANCIENT_BE.get(), RingsAncientCPRenderer::new),
+
+                new RegistryHelper.BlockEntityRendererPair<>(LANTEAN_TRANSPORTER_BE.get(), LanteanTransporterRenderer::new)
         ));
     }
 }

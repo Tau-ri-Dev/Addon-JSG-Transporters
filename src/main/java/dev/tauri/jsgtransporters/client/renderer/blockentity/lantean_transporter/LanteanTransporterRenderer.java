@@ -54,7 +54,7 @@ public class LanteanTransporterRenderer<S extends LanteanTransporterRenderState>
             MultiBufferSource bufferSource, int ignoredLight, int combinedOverlay) {
                 renderLink(baseBE.getBlockPos(), baseBE, stack, bufferSource);
                 tileEntity = baseBE;
-                rendererState = (S) baseBE.getStateManager().getRendererStateClient();
+                //rendererState = (S) baseBE.getStateManager().getRendererStateClient();
                 this.stack = stack;
                 this.partialTicks = partialTick;
                 this.source = bufferSource;
@@ -79,10 +79,10 @@ public class LanteanTransporterRenderer<S extends LanteanTransporterRenderState>
     }
 
     protected boolean shouldRender() {
-        if (tileEntity == null || rendererState == null) {
+        if (tileEntity == null) { // || rendererState == null) {
             return false;
         }
-        return tileEntity.getBlockState().hasProperty(JSGProperties.RENDER_BLOCK_PROPERTY) && tileEntity.getBlockState().getValue(JSGProperties.RENDER_BLOCK_PROPERTY);
+        return !tileEntity.getBlockState().getOptionalValue(JSGProperties.RENDER_BLOCK_PROPERTY).orElse(true);
     }
     
 }

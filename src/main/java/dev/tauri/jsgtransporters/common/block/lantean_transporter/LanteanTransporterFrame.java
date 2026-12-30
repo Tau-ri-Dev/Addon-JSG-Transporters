@@ -1,14 +1,15 @@
 package dev.tauri.jsgtransporters.common.block.lantean_transporter;
 
-import dev.tauri.jsgcore.common.block.JSGTabbedBlock;
 import dev.tauri.jsgcore.common.block.util.IItemBlock;
 import dev.tauri.jsgcore.common.item.JSGBlockItem;
 import dev.tauri.jsgcore.common.registry.CoreTabs;
 import dev.tauri.jsgcore.common.registry.helper.RegistryObjectWrapper;
 import dev.tauri.jsgtransporters.common.item.lantean_transporter.LanteanTransporterFrameItem;
+import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
@@ -24,13 +25,15 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 
+import javax.annotation.Nullable;
+import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
 import java.util.function.Supplier;
 
-public class LanteanTransporterFrame extends JSGTabbedBlock implements IItemBlock, SimpleWaterloggedBlock {
+@ParametersAreNonnullByDefault
+@MethodsReturnNonnullByDefault
+public class LanteanTransporterFrame extends AbstractLanteanTransporterBlock implements IItemBlock, SimpleWaterloggedBlock {
     private static final VoxelShape HUB_SHAPE = Block.box(5.0, 5.0, 5.0, 11.0, 11.0, 11.0);
     private static final VoxelShape UP_SHAPE = Block.box(5.0, 11.0, 5.0, 11.0, 16.0, 11.0);
     private static final VoxelShape DOWN_SHAPE = Block.box(5.0, 0.0, 5.0, 11.0, 5.0, 11.0);
@@ -45,6 +48,7 @@ public class LanteanTransporterFrame extends JSGTabbedBlock implements IItemBloc
             .requiresCorrectToolForDrops()
             .noOcclusion()
             .sound(SoundType.METAL);
+
     public LanteanTransporterFrame() {
         super(FRAME_PROPS);
         this.registerDefaultState(
@@ -82,7 +86,8 @@ public class LanteanTransporterFrame extends JSGTabbedBlock implements IItemBloc
                     case WEST -> new AABB(10.0 / 16.0, uStart, vStart, 11.0 / 16.0, uEnd, vEnd);
                     case EAST -> new AABB(5.0 / 16.0, uStart, vStart, 6.0 / 16.0, uEnd, vEnd);
                 };
-                if (!Shapes.joinIsNotEmpty(neighborShape, Shapes.create(pixel), net.minecraft.world.phys.shapes.BooleanOp.AND)) return false;
+                if (!Shapes.joinIsNotEmpty(neighborShape, Shapes.create(pixel), net.minecraft.world.phys.shapes.BooleanOp.AND))
+                    return false;
             }
         }
         return true;
@@ -109,23 +114,9 @@ public class LanteanTransporterFrame extends JSGTabbedBlock implements IItemBloc
         return shape;
     }
 
-    @Override
-    @Nonnull
-    public VoxelShape getShape(@Nonnull BlockState state, @Nonnull BlockGetter level,
-                               @Nonnull BlockPos pos, @Nonnull CollisionContext context) {
-        return getCollisionShape(state);
-    }
-
-    @Override
-    @Nonnull
-    public VoxelShape getCollisionShape(@Nonnull BlockState state, @Nonnull BlockGetter level,
-                                        @Nonnull BlockPos pos, @Nonnull CollisionContext context) {
-        return getCollisionShape(state);
-    }
-
     @Nullable
     @Override
-    public BlockState getStateForPlacement(@Nonnull BlockPlaceContext context) {
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockPos pos = context.getClickedPos();
         FluidState fluid = context.getLevel().getFluidState(pos);
         BlockState state = defaultBlockState()
@@ -134,10 +125,10 @@ public class LanteanTransporterFrame extends JSGTabbedBlock implements IItemBloc
     }
 
     @Override
-    @Nonnull
-    public BlockState updateShape(@Nonnull BlockState state, @Nonnull Direction direction,
-                                  @Nonnull BlockState neighborState, @Nonnull LevelAccessor level,
-                                  @Nonnull BlockPos currentPos, @Nonnull BlockPos neighborPos) {
+    @SuppressWarnings("deprecation")
+    public BlockState updateShape(BlockState state, Direction direction,
+                                  BlockState neighborState, LevelAccessor level,
+                                  BlockPos currentPos, BlockPos neighborPos) {
         BlockState updated = getConnectedState(state, level, currentPos);
         if (updated.getValue(BlockStateProperties.WATERLOGGED)) {
             level.scheduleTick(currentPos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
@@ -147,11 +138,11 @@ public class LanteanTransporterFrame extends JSGTabbedBlock implements IItemBloc
 
     @SuppressWarnings("deprecation")
     @Override
-    public @Nullable FluidState getFluidState(@Nonnull BlockState state) {
+    public FluidState getFluidState(BlockState state) {
         return state.getValue(BlockStateProperties.WATERLOGGED)
                 ? Fluids.WATER.getSource(false)
                 : super.getFluidState(state);
-            
+
     }
 
     @Override
@@ -164,10 +155,20 @@ public class LanteanTransporterFrame extends JSGTabbedBlock implements IItemBloc
 
     @Override
     public JSGBlockItem getItemBlock() {
-        return new LanteanTransporterFrameItem(this, new net.minecraft.world.item.Item.Properties(), getTabs());
+        return new LanteanTransporterFrameItem(this, new Item.Properties(), getTabs());
     }
 
     public List<Supplier<RegistryObjectWrapper<CreativeModeTab>>> getTabs() {
         return List.of(CoreTabs.TAB_TRANSPORTATION);
+    }
+
+    @Override
+    protected VoxelShape getUnmergedShape(BlockState pState, BlockGetter pLevel, BlockPos pPos) {
+        return getCollisionShape(pState);
+    }
+
+    @Override
+    protected VoxelShape getMergedShape(BlockState pState, BlockGetter pLevel, BlockPos pPos) {
+        return Shapes.block();
     }
 }

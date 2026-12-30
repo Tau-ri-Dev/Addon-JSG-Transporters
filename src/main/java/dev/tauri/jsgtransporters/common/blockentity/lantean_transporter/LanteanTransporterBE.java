@@ -1,35 +1,27 @@
 package dev.tauri.jsgtransporters.common.blockentity.lantean_transporter;
 
-import java.util.Arrays;
-import java.util.UUID;
-
-import javax.annotation.Nonnull;
-
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
-import dev.tauri.jsgcore.common.power.general.LargeEnergyStorage;
-import dev.tauri.jsgcore.common.registry.CoreStateTypes;
-import dev.tauri.jsgcore.common.entity.State;
-import dev.tauri.jsgcore.common.entity.StateType;
-import dev.tauri.jsgcore.common.packet.JSGCorePacketHandler;
-import dev.tauri.jsgcore.common.packet.packets.StateUpdatePacketToClient;
-import dev.tauri.jsgcore.common.packet.packets.StateUpdateRequestToServer;
-import dev.tauri.jsgcore.common.util.EnumKeyInterface;
-import dev.tauri.jsgcore.common.util.EnumKeyMap;
-import dev.tauri.jsgcore.common.util.IUpgrade;
-import dev.tauri.jsgcore.common.util.JSGItemStackHandler;
-import dev.tauri.jsgtransporters.common.registry.tags.JSGTItemTags;
-import dev.tauri.jsgtransporters.common.state.renderer.LanteanTransporterRendererState;
-import dev.tauri.jsgtransporters.common.registry.JSGTBlockEntities;
-import dev.tauri.jsgtransporters.common.registry.JSGTItems;
 import dev.tauri.jsgcore.common.blockentity.BEStateProvider;
 import dev.tauri.jsgcore.common.blockentity.IPreparable;
 import dev.tauri.jsgcore.common.blockentity.ITickable;
 import dev.tauri.jsgcore.common.blockentity.JSGBlockEntity;
+import dev.tauri.jsgcore.common.entity.State;
+import dev.tauri.jsgcore.common.entity.StateType;
 import dev.tauri.jsgcore.common.multistructure.IMultiStructureBE;
+import dev.tauri.jsgcore.common.packet.JSGCorePacketHandler;
+import dev.tauri.jsgcore.common.packet.packets.StateUpdatePacketToClient;
+import dev.tauri.jsgcore.common.packet.packets.StateUpdateRequestToServer;
+import dev.tauri.jsgcore.common.power.general.LargeEnergyStorage;
+import dev.tauri.jsgcore.common.registry.CoreStateTypes;
+import dev.tauri.jsgcore.common.util.EnumKeyInterface;
+import dev.tauri.jsgcore.common.util.EnumKeyMap;
+import dev.tauri.jsgcore.common.util.IUpgrade;
+import dev.tauri.jsgcore.common.util.JSGItemStackHandler;
 import dev.tauri.jsgtransporters.JSGTransporters;
 import dev.tauri.jsgtransporters.common.multistructure.mergehelper.LanteanTransporterMergeHelper;
+import dev.tauri.jsgtransporters.common.registry.JSGTBlockEntities;
+import dev.tauri.jsgtransporters.common.registry.JSGTItems;
+import dev.tauri.jsgtransporters.common.registry.tags.JSGTItemTags;
+import dev.tauri.jsgtransporters.common.state.renderer.LanteanTransporterRendererState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -43,16 +35,24 @@ import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.network.PacketDistributor.TargetPoint;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import javax.annotation.Nonnull;
+import java.util.Arrays;
+import java.util.UUID;
 
 public class LanteanTransporterBE extends JSGBlockEntity implements ITickable, IPreparable, BEStateProvider, IMultiStructureBE<LanteanTransporterMergeHelper> {
 
     protected final UUID[] networks = new UUID[3];
+
     public UUID[] getNetworks() {
         return Arrays.copyOf(networks, networks.length);
     }
 
     private float doorState = 0f;
     private LanteanTransporterMergeHelper mergeHelper;
+    protected boolean isMerged;
 
     public LanteanTransporterBE(BlockEntityType<?> pType, BlockPos pPos, BlockState pBlockState) {
         super(pType, pPos, pBlockState);
@@ -67,10 +67,29 @@ public class LanteanTransporterBE extends JSGBlockEntity implements ITickable, I
     public void tick(@NotNull Level arg0) {
         getMergeHelper().tick(arg0);
     }
+
     @Override
     public LanteanTransporterMergeHelper getMergeHelper() {
         if (mergeHelper == null) mergeHelper = new LanteanTransporterMergeHelper(this);
         return mergeHelper;
+    }
+
+    public final boolean isMerged() {
+        return isMerged;
+    }
+
+    public void setMerged(boolean merged) {
+        // TODO: maybe handle on unmerged and merged?
+        isMerged = merged;
+        setChanged();
+    }
+
+    public void onTransporterBroken() {
+
+    }
+
+    public void refresh() {
+        // TODO: implement network connection refresh
     }
 
     @Override
@@ -97,7 +116,7 @@ public class LanteanTransporterBE extends JSGBlockEntity implements ITickable, I
 
         protected void onContentsChanged(int slot) {
             switch (slot) {
-                case 0, 1, 2-> {
+                case 0, 1, 2 -> {
                     updateNetworkLinks();
                 }
                 case 7, 8, 9 -> {
@@ -180,9 +199,9 @@ public class LanteanTransporterBE extends JSGBlockEntity implements ITickable, I
     }
 
     @Override
-    public void load(@Nonnull CompoundTag pTag) {
-        if (pTag.contains("networks")) {
-            CompoundTag networksTag = pTag.getCompound("networks");
+    public void load(@Nonnull CompoundTag compound) {
+        if (compound.contains("networks")) {
+            CompoundTag networksTag = compound.getCompound("networks");
             networks[0] = networksTag.contains("A") ? networksTag.getUUID("A") : null;
             networks[1] = networksTag.contains("B") ? networksTag.getUUID("B") : null;
             networks[2] = networksTag.contains("C") ? networksTag.getUUID("C") : null;
@@ -191,12 +210,13 @@ public class LanteanTransporterBE extends JSGBlockEntity implements ITickable, I
             networks[1] = null;
             networks[2] = null;
         }
-        this.doorState = pTag.getFloat("doorState");
-        super.load(pTag);
+        this.doorState = compound.getFloat("doorState");
+        this.isMerged = compound.getBoolean("isMerged");
+        super.load(compound);
     }
 
     @Override
-    protected void saveAdditional(@Nonnull CompoundTag pTag) {
+    protected void saveAdditional(@Nonnull CompoundTag compound) {
         CompoundTag networksTag = new CompoundTag();
         if (networks[0] != null) {
             networksTag.putUUID("A", networks[0]);
@@ -208,10 +228,11 @@ public class LanteanTransporterBE extends JSGBlockEntity implements ITickable, I
             networksTag.putUUID("C", networks[2]);
         }
         if (!networksTag.isEmpty()) {
-            pTag.put("networks", networksTag);
+            compound.put("networks", networksTag);
         }
-        pTag.putFloat("doorState", doorState);
-        super.saveAdditional(pTag);
+        compound.putFloat("doorState", doorState);
+        compound.putBoolean("isMerged", isMerged);
+        super.saveAdditional(compound);
     }
 
     @Override
@@ -236,10 +257,10 @@ public class LanteanTransporterBE extends JSGBlockEntity implements ITickable, I
     @Override
     public void sendState(StateType stateType, State state) {
         var level = getLevel();
-        if (level ==null)return;
+        if (level == null) return;
         if (level.isClientSide) return;
         if (targetPoint != null) {
-            JSGCorePacketHandler.sendToClient(new StateUpdatePacketToClient(getBlockPos(), stateType, state), targetPoint); 
+            JSGCorePacketHandler.sendToClient(new StateUpdatePacketToClient(getBlockPos(), stateType, state), targetPoint);
         } else {
             JSGTransporters.logger.debug("targetPoint was null trying to send {} from {}", this, this.getClass().getCanonicalName());
         }

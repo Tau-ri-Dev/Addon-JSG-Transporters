@@ -1,13 +1,5 @@
 package dev.tauri.jsgtransporters.common.multistructure.mergehelper;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-
-import org.jetbrains.annotations.NotNull;
-
 import dev.tauri.jsgcore.common.blockstate.JSGProperties;
 import dev.tauri.jsgcore.common.multistructure.merging.IMergeHelper;
 import dev.tauri.jsgcore.common.util.RotationUtil;
@@ -18,29 +10,29 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.material.Fluids;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.*;
 
 public class LanteanTransporterMergeHelper implements IMergeHelper {
 
     public final LanteanTransporterBE transporter;
     private Direction horizontalFacing = Direction.SOUTH;
-    private boolean merged;
 
     private static final String[] LAYER_0 = {
-        "FFFFF", "FPPPF", "FPPPF"
+            "FFFFF", "FPPPF", "FPPPF"
     };
     private static final String[] LAYER_1 = {
-        "IPPPI", "A___P", "P___P"
+            "IPPPI", "A___P", "P___P"
     };
     private static final String[] LAYER_2 = {
-        "IPSPI", "P___P", "P___P"
+            "IPSPI", "P___P", "P___P"
     };
     private static final String[] LAYER_3 = {
-        "IPPPI", "P___P", "P___P"
+            "IPPPI", "P___P", "P___P"
     };
     private static final String[] LAYER_4 = {
-        "FFFFF", "FPPPF", "FPPPF"
+            "FFFFF", "FPPPF", "FPPPF"
     };
 
     public LanteanTransporterMergeHelper(LanteanTransporterBE transporter) {
@@ -58,7 +50,7 @@ public class LanteanTransporterMergeHelper implements IMergeHelper {
             if (actual.getBlock() != expected.getBlock()) return false;
             if (expected.hasProperty(JSGProperties.FACING_HORIZONTAL_PROPERTY)
                     && !Objects.equals(actual.getValue(JSGProperties.FACING_HORIZONTAL_PROPERTY),
-                            expected.getValue(JSGProperties.FACING_HORIZONTAL_PROPERTY))) return false;
+                    expected.getValue(JSGProperties.FACING_HORIZONTAL_PROPERTY))) return false;
         }
         return true;
     }
@@ -84,7 +76,7 @@ public class LanteanTransporterMergeHelper implements IMergeHelper {
 
                 // Layer 1, row 1, column 0 contains the access panel and is the BE origin.
                 BlockPos relative = new BlockPos(x, y, z - 1);
-                BlockPos                 worldPos = relative(relative).offset(transporter.getBlockPos());
+                BlockPos worldPos = relative(relative).offset(transporter.getBlockPos());
                 blocks.put(worldPos, getBlockState(key, level, worldPos, relative));
             }
         }
@@ -107,17 +99,12 @@ public class LanteanTransporterMergeHelper implements IMergeHelper {
 
         BlockState state = block.defaultBlockState();
         if (key == 'A') {
-            state = setHorizontalFacing(state, new BlockPos(1, 0, 0));
+            state = setHorizontalFacing(state, new BlockPos(horizontalFacing.getNormal()));
         } else if (key == 'S') {
             BlockPos normal = relativePos.getX() == 1
                     ? new BlockPos(1, 0, 0)
                     : new BlockPos(-1, 0, 0);
             state = setHorizontalFacing(state, normal);
-        }
-        if (state.hasProperty(BlockStateProperties.WATERLOGGED)) {
-            boolean waterlogged = level != null
-                    && level.getFluidState(worldPos).getType() == Fluids.WATER;
-            state = state.setValue(BlockStateProperties.WATERLOGGED, waterlogged);
         }
         return state;
     }
@@ -139,7 +126,7 @@ public class LanteanTransporterMergeHelper implements IMergeHelper {
 
     @Override
     public boolean shouldBeMerged() {
-        return merged;
+        return transporter.isMerged();
     }
 
     @Override
@@ -187,10 +174,21 @@ public class LanteanTransporterMergeHelper implements IMergeHelper {
 
     @Override
     public void updateMemberStateAndCheck(Boolean force) {
+        var level = transporter.getLevel();
+        if (level == null) return;
         boolean shouldBeMerged = force != null ? force : checkMergeState();
-        if (shouldBeMerged != merged) {
-            merged = shouldBeMerged;
+        if (shouldBeMerged != shouldBeMerged()) {
+            transporter.setMerged(shouldBeMerged);
             transporter.setChanged();
+        }
+
+        for (var entry : getBlocks().entrySet()) {
+            BlockState state = level.getBlockState(entry.getKey());
+            if (state.getBlock() == entry.getValue().getBlock()) {
+                // TODO: maybe set the base block pos to the member BEs
+                if (state.getValue(JSGProperties.RENDER_BLOCK_PROPERTY) != shouldBeMerged) continue;
+                level.setBlock(entry.getKey(), state.setValue(JSGProperties.RENDER_BLOCK_PROPERTY, !shouldBeMerged), 3);
+            }
         }
     }
 }
