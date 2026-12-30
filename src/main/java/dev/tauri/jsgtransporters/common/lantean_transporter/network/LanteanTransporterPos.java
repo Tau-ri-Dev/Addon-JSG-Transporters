@@ -39,6 +39,12 @@ public class LanteanTransporterPos implements INBTSerializable<CompoundTag>, Com
         this.transporterPos = transporterPos;
     }
 
+    public LanteanTransporterPos(ResourceKey<Level> dimension, BlockPos transporterPos, String name) {
+        this.dimension = dimension;
+        this.transporterPos = transporterPos;
+        this.name = name;
+    }
+
     public LanteanTransporterPos(CompoundTag compound) {
         this.deserializeNBT(compound);
     }
@@ -138,5 +144,5 @@ public class LanteanTransporterPos implements INBTSerializable<CompoundTag>, Com
     public int hashCode() {
         return Objects.hash(dimension, transporterPos);
     }
-    
+
 }

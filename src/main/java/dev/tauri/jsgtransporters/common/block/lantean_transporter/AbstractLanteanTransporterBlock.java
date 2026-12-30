@@ -83,7 +83,6 @@ public abstract class AbstractLanteanTransporterBlock extends JSGTabbedBlock {
         if (blockEntity.get() instanceof LanteanTransporterBE lanteanTransporter) {
             //lanteanTransporter.updateContainerItemsByItemStack(itemStack);
             lanteanTransporter.getMergeHelper().updateMemberStateAndCheck(null);
-            lanteanTransporter.refresh();
         }
     }
 

@@ -6,6 +6,7 @@ import dev.tauri.jsgcore.common.blockentity.ITickable;
 import dev.tauri.jsgcore.common.blockentity.JSGBlockEntity;
 import dev.tauri.jsgcore.common.entity.State;
 import dev.tauri.jsgcore.common.entity.StateType;
+import dev.tauri.jsgcore.common.item.notebook.PageNotebookItemFilled;
 import dev.tauri.jsgcore.common.multistructure.IMultiStructureBE;
 import dev.tauri.jsgcore.common.packet.JSGCorePacketHandler;
 import dev.tauri.jsgcore.common.packet.packets.StateUpdatePacketToClient;
@@ -16,6 +17,8 @@ import dev.tauri.jsgcore.common.util.EnumKeyInterface;
 import dev.tauri.jsgcore.common.util.EnumKeyMap;
 import dev.tauri.jsgcore.common.util.IUpgrade;
 import dev.tauri.jsgcore.common.util.JSGItemStackHandler;
+import dev.tauri.jsgtransporters.common.lantean_transporter.network.LanteanTransporterNetwork;
+import dev.tauri.jsgtransporters.common.lantean_transporter.network.LanteanTransporterPos;
 import dev.tauri.jsgtransporters.JSGTransporters;
 import dev.tauri.jsgtransporters.common.multistructure.mergehelper.LanteanTransporterMergeHelper;
 import dev.tauri.jsgtransporters.common.registry.JSGTBlockEntities;
@@ -25,6 +28,7 @@ import dev.tauri.jsgtransporters.common.state.renderer.LanteanTransporterRendere
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -40,14 +44,41 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.Nonnull;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
-public class LanteanTransporterBE extends JSGBlockEntity implements ITickable, IPreparable, BEStateProvider, IMultiStructureBE<LanteanTransporterMergeHelper> {
+public class LanteanTransporterBE extends JSGBlockEntity
+        implements ITickable, IPreparable, BEStateProvider, IMultiStructureBE<LanteanTransporterMergeHelper> {
+
+    public static LanteanTransporterNetwork getNetwork() {
+        return LanteanTransporterNetwork.INSTANCE;
+    }
 
     protected final UUID[] networks = new UUID[3];
+    protected final String[] networkNames = new String[3];
+    protected String name = null;
 
     public UUID[] getNetworks() {
         return Arrays.copyOf(networks, networks.length);
+    }
+
+    public String[] getNetworkNames() {
+        return Arrays.copyOf(networkNames, networkNames.length);
+    }
+
+    public Map<UUID, String> getNetworkNamesByID() {
+        Map<UUID, String> map = new HashMap<>();
+        for (int i = 0; i < networks.length; i++) {
+            if (networks[i] != null) {
+                map.put(networks[i], networkNames[i]);
+            }
+        }
+        return map;
+    }
+
+    private LanteanTransporterPos getNetworkPos() {
+        return new LanteanTransporterPos(getLevel().dimension(), getBlockPos(), name);
     }
 
     private float doorState = 0f;
@@ -70,7 +101,8 @@ public class LanteanTransporterBE extends JSGBlockEntity implements ITickable, I
 
     @Override
     public LanteanTransporterMergeHelper getMergeHelper() {
-        if (mergeHelper == null) mergeHelper = new LanteanTransporterMergeHelper(this);
+        if (mergeHelper == null)
+            mergeHelper = new LanteanTransporterMergeHelper(this);
         return mergeHelper;
     }
 
@@ -79,17 +111,27 @@ public class LanteanTransporterBE extends JSGBlockEntity implements ITickable, I
     }
 
     public void setMerged(boolean merged) {
-        // TODO: maybe handle on unmerged and merged?
+        if (this.isMerged == merged)
+            return;
         isMerged = merged;
+        if (isMerged) {
+            onMerged();
+        } else {
+            onUnmerged();
+        }
         setChanged();
     }
 
-    public void onTransporterBroken() {
-
+    public void onMerged() {
+        getNetwork().putTransporter(getNetworkPos());
     }
 
-    public void refresh() {
-        // TODO: implement network connection refresh
+    public void onUnmerged() {
+        getNetwork().removeTransporter(getNetworkPos());
+    }
+
+    public void onTransporterBroken() {
+        setMerged(false);
     }
 
     @Override
@@ -189,49 +231,93 @@ public class LanteanTransporterBE extends JSGBlockEntity implements ITickable, I
     }
 
     public void updateIdentity() {
-        // TODO Auto-generated method stub
-        // throw new UnsupportedOperationException("Unimplemented method 'updateIdentity'");
+        getNetwork().renameTransporter(getNetworkPos(), this.name);
     }
 
     public void updateNetworkLinks() {
-        // TODO Auto-generated method stub
-        // throw new UnsupportedOperationException("Unimplemented method 'updateNetworkLinks'");
+        boolean changed = false;
+
+        for (int i = 0; i <= 2; i++) {
+            ItemStack stack = inventory.getStackInSlot(i);
+            if (!stack.isEmpty() && stack.is(JSGTItems.LANTEAN_TRANSPORTER_NETWORK_CRYSTAL.get())) {
+                UUID newNetwork = stack.getOrCreateTag().getUUID("network");
+                if (networks[i] != newNetwork) {
+                    getNetwork().removeTransporter(getNetworkPos(), networks[i]);
+                    networks[i] = newNetwork;
+                    getNetwork().putTransporter(getNetworkPos(), networks[i]);
+                    changed = true;
+                }
+                String newNetworkName = PageNotebookItemFilled.getNameFromCompoundOptional(stack.getOrCreateTag())
+                        .orElse(null); // on 1.21 change to use data component instead of nbt
+                if (networkNames[i] != newNetworkName) {
+                    networkNames[i] = newNetworkName;
+                    changed = true;
+                }
+            } else {
+                if (networks[i] != null) {
+                    getNetwork().removeTransporter(getNetworkPos(), networks[i]);
+                    changed = true;
+                    networks[i] = null;
+                    networkNames[i] = null;
+                }
+            }
+        }
+        if (changed) {
+            setChanged();
+        }
     }
 
     @Override
     public void load(@Nonnull CompoundTag compound) {
+        Arrays.fill(networks, null);
+        Arrays.fill(networkNames, null);
         if (compound.contains("networks")) {
             CompoundTag networksTag = compound.getCompound("networks");
-            networks[0] = networksTag.contains("A") ? networksTag.getUUID("A") : null;
-            networks[1] = networksTag.contains("B") ? networksTag.getUUID("B") : null;
-            networks[2] = networksTag.contains("C") ? networksTag.getUUID("C") : null;
-        } else {
-            networks[0] = null;
-            networks[1] = null;
-            networks[2] = null;
+            for (int i = 0; i < networks.length; i++) {
+                String key = String.valueOf((char) ('A' + i));
+                if (networksTag.contains(key, Tag.TAG_COMPOUND)) {
+                    CompoundTag networkTag = networksTag.getCompound(key);
+                    if (networkTag.hasUUID("id")) {
+                        networks[i] = networkTag.getUUID("id");
+                        if (networkTag.contains("name", Tag.TAG_STRING)) {
+                            networkNames[i] = networkTag.getString("name");
+                        }
+                    }
+                }
+            }
         }
         this.doorState = compound.getFloat("doorState");
         this.isMerged = compound.getBoolean("isMerged");
+        if (compound.contains("name", Tag.TAG_STRING)) {
+            this.name = compound.getString("name");
+        } else {
+            this.name = null;
+        }
         super.load(compound);
     }
 
     @Override
     protected void saveAdditional(@Nonnull CompoundTag compound) {
         CompoundTag networksTag = new CompoundTag();
-        if (networks[0] != null) {
-            networksTag.putUUID("A", networks[0]);
-        }
-        if (networks[1] != null) {
-            networksTag.putUUID("B", networks[1]);
-        }
-        if (networks[2] != null) {
-            networksTag.putUUID("C", networks[2]);
+        for (int i = 0; i < networks.length; i++) {
+            if (networks[i] != null) {
+                String key = String.valueOf((char) ('A' + i));
+                CompoundTag networkTag = new CompoundTag();
+                networkTag.putUUID("id", networks[i]);
+                if (networkNames[i] != null) {
+                    networkTag.putString("name", networkNames[i]);
+                }
+                networksTag.put(key, networkTag);
+            }
         }
         if (!networksTag.isEmpty()) {
             compound.put("networks", networksTag);
         }
         compound.putFloat("doorState", doorState);
         compound.putBoolean("isMerged", isMerged);
+        if (this.name != null) {
+            compound.putString("name", this.name);
+        }
         super.saveAdditional(compound);
     }
 
@@ -257,12 +343,15 @@ public class LanteanTransporterBE extends JSGBlockEntity implements ITickable, I
     @Override
     public void sendState(StateType stateType, State state) {
         var level = getLevel();
-        if (level == null) return;
-        if (level.isClientSide) return;
+        if (level == null || level.isClientSide) {
+            return;
+        }
         if (targetPoint != null) {
-            JSGCorePacketHandler.sendToClient(new StateUpdatePacketToClient(getBlockPos(), stateType, state), targetPoint);
+            JSGCorePacketHandler.sendToClient(new StateUpdatePacketToClient(getBlockPos(), stateType, state),
+                    targetPoint);
         } else {
-            JSGTransporters.logger.debug("targetPoint was null trying to send {} from {}", this, this.getClass().getCanonicalName());
+            JSGTransporters.logger.debug("targetPoint was null trying to send {} from {}", this,
+                    this.getClass().getCanonicalName());
         }
     }
 
@@ -287,8 +376,10 @@ public class LanteanTransporterBE extends JSGBlockEntity implements ITickable, I
 
                 updatePowerTier();
             } else {
-                JSGCorePacketHandler.sendToServer(new StateUpdateRequestToServer(getBlockPos(), CoreStateTypes.RENDERER_STATE.get()));
-                JSGCorePacketHandler.sendToServer(new StateUpdateRequestToServer(getBlockPos(), CoreStateTypes.GUI_STATE.get()));
+                JSGCorePacketHandler.sendToServer(
+                        new StateUpdateRequestToServer(getBlockPos(), CoreStateTypes.RENDERER_STATE.get()));
+                JSGCorePacketHandler
+                        .sendToServer(new StateUpdateRequestToServer(getBlockPos(), CoreStateTypes.GUI_STATE.get()));
             }
         }
         super.onLoad();
