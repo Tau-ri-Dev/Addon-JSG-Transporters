@@ -145,7 +145,7 @@ public class LanteanTransporterBE extends JSGBlockEntity implements ITickable, I
     }
 
     protected int currentPowerTier = 1;
-    private LanteanTransporterRendererState rendererState;
+    private LanteanTransporterRendererState rendererState = new LanteanTransporterRendererState();
 
     public int getCurrentPowerTier() {
         return currentPowerTier;
