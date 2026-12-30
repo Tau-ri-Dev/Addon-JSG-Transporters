@@ -316,6 +316,5 @@ public class RingsGui extends TabbedContainerScreen<RingsContainer> {
         var name = ringsSettings.nameTextField.getValue();
         JSGTPacketHandler.sendToServer(new SaveRingsSettingsToServer(pos, name, offset));
         menu.ringsTile.setVerticalOffset(offset);
-        menu.ringsTile.renameRings(name);
     }
 }

@@ -8,7 +8,7 @@ import dev.tauri.jsgtransporters.common.rings.network.RingsAddress;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.FriendlyByteBuf;
 
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class RingsContainerGuiState extends State {
@@ -16,7 +16,7 @@ public class RingsContainerGuiState extends State {
         this.config = config;
     }
 
-    public Map<SymbolType<?>, RingsAddress> addressMap = new HashMap<>();
+    public Map<SymbolType<?>, RingsAddress> addressMap = new LinkedHashMap<>();
     public final BEConfig config;
 
     public RingsContainerGuiState(Map<SymbolType<?>, RingsAddress> addressMap, BEConfig config) {
@@ -37,7 +37,7 @@ public class RingsContainerGuiState extends State {
     @Override
     public void fromBytes(ByteBuf buff) {
         var buf = new FriendlyByteBuf(buff);
-        addressMap = new HashMap<>(3);
+        addressMap = new LinkedHashMap<>(3);
 
         for (SymbolType<?> symbolType : SymbolType.values(JSGTSymbolUsages.RINGS.get())) {
             var address = new RingsAddress(symbolType);
