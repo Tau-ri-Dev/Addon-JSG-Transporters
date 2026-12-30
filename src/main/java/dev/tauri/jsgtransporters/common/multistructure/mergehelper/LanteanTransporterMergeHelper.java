@@ -32,7 +32,7 @@ public class LanteanTransporterMergeHelper implements IMergeHelper {
             "IXXXI", "X___X", "X___X"
     };
     private static final String[] LAYER_4 = {
-            "FFFFF", "FPPPF", "FPPPF"
+            "FFFFF", "FXXXF", "FXXXF"
     };
 
     public LanteanTransporterMergeHelper(LanteanTransporterBE transporter) {
