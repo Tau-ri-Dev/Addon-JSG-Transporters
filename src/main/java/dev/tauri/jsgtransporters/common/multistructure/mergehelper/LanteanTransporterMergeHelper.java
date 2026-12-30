@@ -23,13 +23,13 @@ public class LanteanTransporterMergeHelper implements IMergeHelper {
             "FFFFF", "FPPPF", "FPPPF"
     };
     private static final String[] LAYER_1 = {
-            "IPPPI", "A___P", "P___P"
+            "IXXXI", "A___X", "X___X"
     };
     private static final String[] LAYER_2 = {
-            "IPSPI", "P___P", "P___P"
+            "IXSXI", "X___X", "X___X"
     };
     private static final String[] LAYER_3 = {
-            "IPPPI", "P___P", "P___P"
+            "IXXXI", "X___X", "X___X"
     };
     private static final String[] LAYER_4 = {
             "FFFFF", "FPPPF", "FPPPF"
@@ -83,7 +83,7 @@ public class LanteanTransporterMergeHelper implements IMergeHelper {
     }
 
     private BlockPos relative(BlockPos relative) {
-        return RotationUtil.rotate(relative, RotationUtil.getRotation(Direction.SOUTH, horizontalFacing));
+        return RotationUtil.rotate(relative, RotationUtil.getRotation(Direction.SOUTH, horizontalFacing.getClockWise()));
     }
 
     private BlockState getBlockState(char key, Level level, BlockPos worldPos, BlockPos relativePos) {
@@ -99,29 +99,11 @@ public class LanteanTransporterMergeHelper implements IMergeHelper {
 
         BlockState state = block.defaultBlockState();
         if (key == 'A') {
-            state = setHorizontalFacing(state, new BlockPos(horizontalFacing.getNormal()));
+            state = state.setValue(JSGProperties.FACING_HORIZONTAL_PROPERTY, horizontalFacing);
         } else if (key == 'S') {
-            BlockPos normal = relativePos.getX() == 1
-                    ? new BlockPos(1, 0, 0)
-                    : new BlockPos(-1, 0, 0);
-            state = setHorizontalFacing(state, normal);
+            state = state.setValue(JSGProperties.FACING_HORIZONTAL_PROPERTY, horizontalFacing.getClockWise());
         }
         return state;
-    }
-
-    private BlockState setHorizontalFacing(BlockState state, BlockPos relativeNormal) {
-        if (!state.hasProperty(JSGProperties.FACING_HORIZONTAL_PROPERTY)) return state;
-
-        BlockPos rotatedNormal = relative(relativeNormal);
-        int dx = rotatedNormal.getX();
-        int dz = rotatedNormal.getZ();
-        Direction facing;
-        if (Math.abs(dx) >= Math.abs(dz)) {
-            facing = dx >= 0 ? Direction.EAST : Direction.WEST;
-        } else {
-            facing = dz >= 0 ? Direction.SOUTH : Direction.NORTH;
-        }
-        return state.setValue(JSGProperties.FACING_HORIZONTAL_PROPERTY, facing);
     }
 
     @Override
