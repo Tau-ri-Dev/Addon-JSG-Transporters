@@ -326,9 +326,4 @@ public class LanteanTransporterBE extends JSGBlockEntity implements ITickable, I
         }
 
     }
-
-    public LanteanTransporterStateManager getStateManager() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'getStateManager'");
-    }
 }

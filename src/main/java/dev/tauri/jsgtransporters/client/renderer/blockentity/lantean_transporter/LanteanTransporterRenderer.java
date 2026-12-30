@@ -8,13 +8,14 @@ import dev.tauri.jsgcore.client.renderer.LinkableRenderer;
 import dev.tauri.jsgcore.common.blockstate.JSGProperties;
 import dev.tauri.jsgcore.common.multistructure.IMultiStructureRenderer;
 import dev.tauri.jsgtransporters.common.blockentity.lantean_transporter.LanteanTransporterBE;
+import dev.tauri.jsgtransporters.common.state.renderer.LanteanTransporterRendererState;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-public class LanteanTransporterRenderer<S extends LanteanTransporterRenderState> implements LinkableRenderer, BlockEntityRenderer<LanteanTransporterBE>, IMultiStructureRenderer<LanteanTransporterBE> {
+public class LanteanTransporterRenderer<S extends LanteanTransporterRendererState> implements LinkableRenderer, BlockEntityRenderer<LanteanTransporterBE>, IMultiStructureRenderer<LanteanTransporterBE> {
 
     public LanteanTransporterRenderer(BlockEntityRendererProvider.Context context) {
     }
@@ -54,7 +55,7 @@ public class LanteanTransporterRenderer<S extends LanteanTransporterRenderState>
             MultiBufferSource bufferSource, int ignoredLight, int combinedOverlay) {
                 renderLink(baseBE.getBlockPos(), baseBE, stack, bufferSource);
                 tileEntity = baseBE;
-                //rendererState = (S) baseBE.getStateManager().getRendererStateClient();
+                rendererState = (S) baseBE.getRendererStateClient();
                 this.stack = stack;
                 this.partialTicks = partialTick;
                 this.source = bufferSource;
@@ -79,10 +80,10 @@ public class LanteanTransporterRenderer<S extends LanteanTransporterRenderState>
     }
 
     protected boolean shouldRender() {
-        if (tileEntity == null) { // || rendererState == null) {
+        if (tileEntity == null || rendererState == null) {
             return false;
         }
         return !tileEntity.getBlockState().getOptionalValue(JSGProperties.RENDER_BLOCK_PROPERTY).orElse(true);
     }
-    
+
 }
