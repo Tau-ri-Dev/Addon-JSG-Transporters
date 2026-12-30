@@ -17,9 +17,9 @@ import dev.tauri.jsgcore.common.util.EnumKeyInterface;
 import dev.tauri.jsgcore.common.util.EnumKeyMap;
 import dev.tauri.jsgcore.common.util.IUpgrade;
 import dev.tauri.jsgcore.common.util.JSGItemStackHandler;
+import dev.tauri.jsgtransporters.JSGTransporters;
 import dev.tauri.jsgtransporters.common.lantean_transporter.network.LanteanTransporterNetwork;
 import dev.tauri.jsgtransporters.common.lantean_transporter.network.LanteanTransporterPos;
-import dev.tauri.jsgtransporters.JSGTransporters;
 import dev.tauri.jsgtransporters.common.multistructure.mergehelper.LanteanTransporterMergeHelper;
 import dev.tauri.jsgtransporters.common.registry.JSGTBlockEntities;
 import dev.tauri.jsgtransporters.common.registry.JSGTItems;
@@ -140,14 +140,17 @@ public class LanteanTransporterBE extends JSGBlockEntity
         throw new UnsupportedOperationException("Unimplemented method 'prepareBE'");
     }
 
-    protected final JSGItemStackHandler inventory = new JSGItemStackHandler(10) {
+    protected final JSGItemStackHandler inventory = new JSGItemStackHandler(9) {
         public boolean isItemValid(int slot, net.minecraft.world.item.ItemStack stack) {
             Item item = stack.getItem();
-            boolean isItemEnergyCrystal = stack.is(JSGTItemTags.LANTEAN_TRANSPORTER_ENERGY_CRYSTALS) && stack.getCapability(ForgeCapabilities.ENERGY).isPresent();
+            boolean isItemEnergyCrystal = stack.is(JSGTItemTags.LANTEAN_TRANSPORTER_ENERGY_CRYSTALS)
+                    && stack.getCapability(ForgeCapabilities.ENERGY).isPresent();
+            boolean isItemUpgradeCrystal = LanteanTransporterUpgradeEnum.contains(item);
             return switch (slot) {
-                case 0, 1, 2 -> false; // TODO Network filter/link items
-                case 3, 4, 5, 6 -> false; //TODO other crystals
-                case 7, 8, 9 -> isItemEnergyCrystal;
+                case 0, 1, 2 -> isItemUpgradeCrystal;
+                case 3, 4 -> isItemUpgradeCrystal && !stack.is(JSGTItems.LANTEAN_TRANSPORTER_NETWORK_CRYSTAL.get());
+                case 5 -> false; // TODO: implement fuse crystal
+                case 6, 7, 8 -> isItemEnergyCrystal;
                 default -> false;
             };
         }
@@ -161,7 +164,7 @@ public class LanteanTransporterBE extends JSGBlockEntity
                 case 0, 1, 2 -> {
                     updateNetworkLinks();
                 }
-                case 7, 8, 9 -> {
+                case 6, 7, 8 -> {
                     updatePowerTier();
                 }
             }
@@ -196,7 +199,7 @@ public class LanteanTransporterBE extends JSGBlockEntity
     public void updatePowerTier() {
         int powerTier = 1;
 
-        for (int i = 7; i < 10; i++) {
+        for (int i = 6; i < 9; i++) {
             if (!inventory.getStackInSlot(i).isEmpty()) {
                 powerTier++;
             }
@@ -207,7 +210,7 @@ public class LanteanTransporterBE extends JSGBlockEntity
 
             energyStorage.clearStorages();
 
-            for (int i = 7; i < 10; i++) {
+            for (int i = 6; i < 9; i++) {
                 ItemStack stack = inventory.getStackInSlot(i);
 
                 if (!stack.isEmpty()) {
