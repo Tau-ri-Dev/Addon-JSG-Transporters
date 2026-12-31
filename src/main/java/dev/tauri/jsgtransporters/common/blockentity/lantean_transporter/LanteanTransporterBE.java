@@ -46,6 +46,7 @@ import javax.annotation.Nonnull;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 public class LanteanTransporterBE extends JSGBlockEntity
@@ -71,7 +72,7 @@ public class LanteanTransporterBE extends JSGBlockEntity
         Map<UUID, String> map = new HashMap<>();
         for (int i = 0; i < networks.length; i++) {
             if (networks[i] != null) {
-                map.put(networks[i], networkNames[i]);
+                map.put(networks[i], Optional.ofNullable(networkNames[i]).orElse(String.valueOf((char)'A'+i)));
             }
         }
         return map;
