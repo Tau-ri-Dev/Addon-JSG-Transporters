@@ -77,7 +77,7 @@ public class LanteanTransporterBE extends JSGBlockEntity
         return map;
     }
 
-    private LanteanTransporterPos getNetworkPos() {
+    public LanteanTransporterPos getNetworkPos() {
         return new LanteanTransporterPos(getLevel().dimension(), getBlockPos(), name);
     }
 
@@ -170,6 +170,18 @@ public class LanteanTransporterBE extends JSGBlockEntity
             }
         }
     };
+
+    public boolean hasUpgrade(IUpgrade upgrade) {
+        for (int i = 0; i <= 2; i++) {
+            ItemStack stack = inventory.getStackInSlot(i);
+            if (!stack.isEmpty() && LanteanTransporterUpgradeEnum.contains(stack.getItem())) {
+                if (LanteanTransporterUpgradeEnum.valueOf(stack.getItem()) == upgrade) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
 
     private final LargeEnergyStorage energyStorage = new LargeEnergyStorage() {
         @Override
