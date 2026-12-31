@@ -1,5 +1,6 @@
 package dev.tauri.jsgtransporters.common.block.lantean_transporter;
 
+import dev.tauri.jsgcore.common.block.ITickableBEBlock;
 import dev.tauri.jsgcore.common.block.JSGTabbedBlock;
 import dev.tauri.jsgcore.common.blockstate.JSGProperties;
 import dev.tauri.jsgtransporters.common.blockentity.lantean_transporter.LanteanTransporterBE;
@@ -13,6 +14,7 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -28,7 +30,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public abstract class AbstractLanteanTransporterBlock extends JSGTabbedBlock {
+public abstract class AbstractLanteanTransporterBlock extends JSGTabbedBlock implements EntityBlock {
     public AbstractLanteanTransporterBlock(Properties pProperties) {
         super(pProperties);
         registerDefaultState(defaultBlockState().setValue(JSGProperties.RENDER_BLOCK_PROPERTY, true));
@@ -38,6 +40,11 @@ public abstract class AbstractLanteanTransporterBlock extends JSGTabbedBlock {
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> pBuilder) {
         pBuilder.add(JSGProperties.RENDER_BLOCK_PROPERTY);
         super.createBlockStateDefinition(pBuilder);
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pPos, BlockState pState) {
+        return new LanteanTransporterMemberBE(pPos, pState);
     }
 
     @Override

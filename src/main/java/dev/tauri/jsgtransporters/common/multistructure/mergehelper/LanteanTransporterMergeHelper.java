@@ -4,6 +4,7 @@ import dev.tauri.jsgcore.common.blockstate.JSGProperties;
 import dev.tauri.jsgcore.common.multistructure.merging.IMergeHelper;
 import dev.tauri.jsgcore.common.util.RotationUtil;
 import dev.tauri.jsgtransporters.common.blockentity.lantean_transporter.LanteanTransporterBE;
+import dev.tauri.jsgtransporters.common.blockentity.lantean_transporter.LanteanTransporterMemberBE;
 import dev.tauri.jsgtransporters.common.registry.JSGTBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -170,6 +171,9 @@ public class LanteanTransporterMergeHelper implements IMergeHelper {
                 // TODO: maybe set the base block pos to the member BEs
                 if (state.getValue(JSGProperties.RENDER_BLOCK_PROPERTY) != shouldBeMerged) continue;
                 level.setBlock(entry.getKey(), state.setValue(JSGProperties.RENDER_BLOCK_PROPERTY, !shouldBeMerged), 3);
+                if (level.getBlockEntity(entry.getKey()) instanceof LanteanTransporterMemberBE member) {
+                    member.setBaseTile(shouldBeMerged ? transporter.getBlockPos() : null);
+                }
             }
         }
     }
