@@ -44,7 +44,7 @@ public class LanteanTransporterNetwork extends SavedData {
     }
 
     public Set<LanteanTransporterPos> getReachableInNetwork(LanteanTransporterPos pos, UUID networkUUID, int maxDepth) {
-        if (Objects.requireNonNull(TRANSPORTERS_BY_NETWORK_UUID.get(networkUUID)).contains(pos)) {
+        if (!Objects.requireNonNull(TRANSPORTERS_BY_NETWORK_UUID.get(networkUUID)).contains(pos)) {
             throw new IllegalArgumentException("Transporter " + pos + " is not registered in network " + networkUUID);
         }
         Set<LanteanTransporterPos> visited = new HashSet<>();

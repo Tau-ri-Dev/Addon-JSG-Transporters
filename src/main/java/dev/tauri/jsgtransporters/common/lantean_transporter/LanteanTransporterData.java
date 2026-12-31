@@ -40,6 +40,11 @@ public class LanteanTransporterData {
     public void toBytes(FriendlyByteBuf buf) {
         pos.toBytes(buf);
         for (var id : networks) {
+            if (id == null) {
+                buf.writeBoolean(false);
+                continue;
+            }
+            buf.writeBoolean(true);
             buf.writeUUID(id);
         }
         buf.writeMap(connectedNetworks, FriendlyByteBuf::writeUUID, FriendlyByteBuf::writeUtf);
@@ -53,7 +58,7 @@ public class LanteanTransporterData {
     private void fromBytes(FriendlyByteBuf buf) {
         this.pos = new LanteanTransporterPos(buf);
         for (int i = 0; i < networks.length; i++) {
-            networks[i] = buf.readUUID();
+            networks[i] = buf.readBoolean() ? buf.readUUID() : null;
         }
         this.connectedNetworks = buf.readMap(FriendlyByteBuf::readUUID, FriendlyByteBuf::readUtf);
         this.reachableTransportersByNetwork = buf.readMap(
