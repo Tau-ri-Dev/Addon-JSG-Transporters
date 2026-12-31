@@ -18,6 +18,8 @@ import dev.tauri.jsgcore.mapping.JSGMapping;
 import dev.tauri.jsgtransporters.JSGTransporters;
 import dev.tauri.jsgtransporters.client.screen.lantean_transporter.LanteanTransporterGUI;
 import dev.tauri.jsgtransporters.common.lantean_transporter.network.LanteanTransporterPos;
+import dev.tauri.jsgtransporters.common.packet.JSGTPacketHandler;
+import dev.tauri.jsgtransporters.common.packet.packets.LanteanTransporterDialRequestToServer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -196,7 +198,7 @@ public class NetworkTab implements Tab {
             }
 
             public void select() {
-                // TODO: Implement selection logic
+                JSGTPacketHandler.sendToServer(new LanteanTransporterDialRequestToServer(NetworkTab.this.baseGUI.transporterPos, this.info));
             }
         }
 
