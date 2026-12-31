@@ -271,7 +271,11 @@ public class LanteanTransporterBE extends JSGBlockEntity
                 UUID newNetwork = LanteanTransporterNetworkCrystal.getNetworkIdFromStack(stack);
                 if (networks[i] != newNetwork) {
                     if (networks[i] != null) {
-                        getNetwork().removeTransporter(getNetworkPos(), networks[i]);
+                        try {
+                            getNetwork().removeTransporter(getNetworkPos(), networks[i]);
+                        } catch (NullPointerException e) {
+                            JSGTransporters.logger.error("Error while removing transporter from network", e);
+                        }
                     }
                     networks[i] = newNetwork;
                     getNetwork().putTransporter(getNetworkPos(), networks[i]);
