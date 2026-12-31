@@ -1,6 +1,7 @@
 package dev.tauri.jsgtransporters.common.packet.packets;
 
 import dev.tauri.jsgcore.common.packet.packets.JSGPacket;
+import dev.tauri.jsgtransporters.JSGTransporters;
 import dev.tauri.jsgtransporters.common.lantean_transporter.LanteanTransporterData;
 import dev.tauri.jsgtransporters.common.lantean_transporter.network.LanteanTransporterPos;
 import dev.tauri.jsgtransporters.common.packet.JSGTPacketHandler;
@@ -30,6 +31,7 @@ public class LanteanTranporterDataRequestPacketToServer extends JSGPacket{
             var sender = ctx.getSender();
             if (sender == null) return;
             var data = new LanteanTransporterData(networkPos.getBlockEntity());
+            JSGTransporters.logger.debug("Sending LanteanTransporterDataPacketToClient with networks: {}", (Object)data.networks);
             JSGTPacketHandler.sendTo(new LanteanTransporterDataPacketToClient(data), sender);
         });
     }
