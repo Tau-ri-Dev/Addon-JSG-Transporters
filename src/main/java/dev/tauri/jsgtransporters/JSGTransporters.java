@@ -11,6 +11,7 @@ import dev.tauri.jsgtransporters.common.config.JSGTConfig;
 import dev.tauri.jsgtransporters.common.command.JSGTCommands;
 import dev.tauri.jsgtransporters.common.integration.cctweaked.CCDevicesRegistry;
 import dev.tauri.jsgtransporters.common.integration.oc.OCDevicesRegistry;
+import dev.tauri.jsgtransporters.common.lantean_transporter.network.LanteanTransporterNetwork;
 import dev.tauri.jsgtransporters.common.packet.JSGTPacketHandler;
 import dev.tauri.jsgtransporters.common.registry.JSGTRegistriesInit;
 import dev.tauri.jsgtransporters.common.rings.network.RingsNetwork;
@@ -73,6 +74,7 @@ public class JSGTransporters implements JSGAddon {
     public void onServerStarting(ServerStartingEvent event) {
         var currentServer = event.getServer();
         new RingsNetwork().register(currentServer.overworld().getDataStorage());
+        new LanteanTransporterNetwork().register(currentServer.overworld().getDataStorage());
     }
 
     @SubscribeEvent
