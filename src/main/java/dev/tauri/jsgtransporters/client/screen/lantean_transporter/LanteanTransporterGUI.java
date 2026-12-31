@@ -33,6 +33,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 
 import static dev.tauri.jsgcore.client.screen.util.GuiHelper.drawModalRectWithCustomSizedTexture;
+
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class LanteanTransporterGUI extends Screen {
@@ -61,15 +62,15 @@ public class LanteanTransporterGUI extends Screen {
 
     protected LTNetworkTabBar networkTabBar;
 
-    public LanteanTransporterData data = null;
+    public LanteanTransporterData data = new LanteanTransporterData();
 
     public void setData(LanteanTransporterData data) {
         this.data = data;
+        recomputeTabs();
     }
 
     public LanteanTransporterGUI(Player player, ClientLevel level, BlockPos transporterPos) {
         super(net.minecraft.network.chat.Component.translatable("gui.lantean_transporter.name"));
-        setData(new LanteanTransporterData());
         this.player = player;
         this.level = level;
         this.xSize = 512;
@@ -88,6 +89,25 @@ public class LanteanTransporterGUI extends Screen {
 
     public void requestTransporterData() {
         JSGTPacketHandler.sendToServer(new LanteanTranporterDataRequestPacketToServer(transporterPos));
+    }
+
+    public void recomputeTabs() {
+        JSGTransporters.logger.debug("Recomputing tabs with networks: {}", (Object) data.networks);
+        var seletedTab = Optional.ofNullable(networkTabBar).map(t -> t.selectedTab).orElse(0);
+        removeWidget(networkTabBar);
+        var builder = LTNetworkTabBar.builder(this.tabManager, this.guiInnerLeft, this.guiInnerTop, this.xInnerSize);
+        for (int i = 0; i < data.networks.length; i++) {
+            Tab tab = new NetworkUnavailableTab(this);
+            if (data.networks[i] != null) {
+                tab = new NetworkTab(this, data.networks[i],
+                        Optional.ofNullable(data.connectedNetworks.get(data.networks[i])).orElse("Unknown"));
+            }
+            builder.addTabs(tab);
+        }
+        this.networkTabBar = builder.build();
+        addRenderableWidget(networkTabBar);
+        this.networkTabBar.selectTab(seletedTab, false);
+        repositionElements();
     }
 
     @Override
@@ -118,19 +138,7 @@ public class LanteanTransporterGUI extends Screen {
         this.guiTop = (this.height - this.ySize) / 2;
         this.guiInnerLeft = this.guiLeft + 3;
         this.guiInnerTop = this.guiTop + 3;
-        var seletedTab = Optional.ofNullable(networkTabBar).map(t -> t.selectedTab).orElse(0);
-        var builder = LTNetworkTabBar.builder(this.tabManager, this.guiInnerLeft, this.guiInnerTop, this.xInnerSize);
-        for (int i = 0; i < data.networks.length; i++) {
-            Tab tab = new NetworkUnavailableTab(this);
-            if (data.networks[i] != null) {
-                tab = new NetworkTab(this, data.networks[i], Optional.ofNullable(data.connectedNetworks.get(data.networks[i])).orElse("Unknown"));
-            }
-            builder.addTabs(tab);
-        }
-        this.networkTabBar = builder.build();
-        addRenderableWidget(networkTabBar);
-        this.networkTabBar.selectTab(seletedTab, false);
-        repositionElements();
+        recomputeTabs();
     }
 
     @Override
