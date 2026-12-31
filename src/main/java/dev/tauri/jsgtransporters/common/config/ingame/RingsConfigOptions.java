@@ -8,7 +8,6 @@ public class RingsConfigOptions {
     public static class Common {
         public static final ConfigOptionsHolder HOLDER = new ConfigOptionsHolder();
 
-        // TODO: Refactor to max_crystals - require version change
-        public static final BEConfigOptionProvider<Integer> MAX_CAPACITORS = HOLDER.register("max_capacitors", (onChanged) -> new IntegerBEConfigOption(onChanged, 2, 0, 3));
+        public static final BEConfigOptionProvider<Integer> MAX_ENERGY_CRYSTALS = HOLDER.register("max_energy_crystals", (onChanged) -> new IntegerBEConfigOption(onChanged, 2, 0, 3));
     }
 }

@@ -59,14 +59,14 @@ public class RingsContainer extends JSGContainer implements OpenTabHolderInterfa
             addSlot(new SlotHandler(itemHandler, col, 9 + 18 * col, 27));
         }
 
-        // Capacitors 1x3 (index 4-6)
+        // energy crystals 1x3 (index 4-6)
         for (int col = 0; col < 3; col++) {
             final int capacitorIndex = col;
             addSlot(new SlotHandler(itemHandler, col + 4, 115 + 18 * col, 27) {
                 @Override
                 public boolean isActive() {
-                    // hasItem() is a compatibility thing for when players already had their capacitors in the gate.
-                    return (capacitorIndex + 1 <= ringsTile.getSupportedCapacitors()) || hasItem();
+                    // hasItem() is a compatibility thing for when players already had their energy crystals in the gate.
+                    return (capacitorIndex + 1 <= ringsTile.getSupportedEnergyCrystals()) || hasItem();
                 }
             });
         }
@@ -123,7 +123,7 @@ public class RingsContainer extends JSGContainer implements OpenTabHolderInterfa
                             && ringsTile.getItemHandler().isItemValid(slot, stack) && !getSlot(slot).hasItem()
             )).toList();
 
-            // Capacitors
+            // Energy crystals
             if (stack.is(JSGTItemTags.RINGS_ENERGY_CRYSTALS) && stack.getCapability(ForgeCapabilities.ENERGY).isPresent()) {
                 for (int i = 4; i < 7; i++) {
                     if (!getSlot(i).hasItem() && getSlot(i).mayPlace(stack)) {

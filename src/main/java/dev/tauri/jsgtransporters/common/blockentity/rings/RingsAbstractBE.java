@@ -120,7 +120,7 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
             return switch (slot) {
                 case 0, 1, 2, 3 ->
                         RingsUpgradeEnum.contains(item) && !hasUpgrade(item) && RingsUpgradeEnum.valueOf(item).slot == slot;
-                case 4, 5, 6 -> isItemCapacitor && getSupportedCapacitors() >= (slot - 3);
+                case 4, 5, 6 -> isItemCapacitor && getSupportedEnergyCrystals() >= (slot - 3);
                 case 7, 8, 9 ->
                         item == CoreItems.NOTEBOOK_PAGE_EMPTY.get() || item == CoreItems.NOTEBOOK_PAGE_FILLED.get();
                 case BIOME_OVERRIDE_SLOT ->
@@ -167,8 +167,8 @@ public abstract class RingsAbstractBE extends JSGBlockEntity implements Rings, I
         return BiomeOverlayInstance.getBiomeOverlayByItem(stack);
     }
 
-    public int getSupportedCapacitors() {
-        return getConfig().getValueOrDefault(RingsConfigOptions.Common.MAX_CAPACITORS);
+    public int getSupportedEnergyCrystals() {
+        return getConfig().getValueOrDefault(RingsConfigOptions.Common.MAX_ENERGY_CRYSTALS);
     }
 
     public enum RingsUpgradeEnum implements EnumKeyInterface<Item>, IUpgrade {

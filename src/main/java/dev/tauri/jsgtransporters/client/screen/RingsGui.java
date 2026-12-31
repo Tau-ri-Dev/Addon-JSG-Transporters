@@ -135,8 +135,8 @@ public class RingsGui extends TabbedContainerScreen<RingsContainer> {
         RenderSystem.setShaderColor(1, 1, 1, 1);
         drawModalRectWithCustomSizedTexture(leftPos, topPos, 0, 0, imageWidth, imageHeight, 512, 512);
 
-        // Draw cross on inactive capacitors
-        for (int i = 0; i < 3 - menu.ringsTile.getSupportedCapacitors(); i++) {
+        // Draw cross on inactive energy crystals
+        for (int i = 0; i < 3 - menu.ringsTile.getSupportedEnergyCrystals(); i++) {
             drawModalRectWithCustomSizedTexture(leftPos + 151 - 18 * i, topPos + 27, 24, 180, 16, 16, 512, 512);
         }
 
@@ -181,7 +181,7 @@ public class RingsGui extends TabbedContainerScreen<RingsContainer> {
                         drawModalRectWithCustomSizedTexture(leftPos + 50, topPos + 44, 0, 255, 22, 270 - 254, 512, 512);
                         break;
 
-                    // capacitors
+                    // energy crystals
                     case 4:
                         drawModalRectWithCustomSizedTexture(leftPos + 121, topPos + 44, 0, 225, 14, 236 - 224, 512, 512);
                         break;

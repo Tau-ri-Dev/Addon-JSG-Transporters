@@ -81,8 +81,8 @@ public class ClientRingsInventoryTooltip implements ClientTooltipComponent {
     }
 
     protected InventoryRenderEnergyResult renderInventory(Font font, int x, int y, GuiGraphics graphics, JSGItemStackHandler itemStackHandler, CompoundTag compound) {
-        int capacitorsCount = 3;
-        int maxCapacitors = 3;
+        int energyCrystalsCount = 3;
+        int maxEnergyCrystals = 3;
         long additionalEnergy = 0;
         long additionalCapacity = 0;
         if (compound.contains("config")) {
@@ -90,18 +90,18 @@ public class ClientRingsInventoryTooltip implements ClientTooltipComponent {
                 var config = new BEConfig(() -> {
                 }, RingsConfigOptions.Common.HOLDER);
                 config.deserializeNBT(compound.getCompound("config"));
-                var capsMaybe = config.getValue(RingsConfigOptions.Common.MAX_CAPACITORS);
+                var capsMaybe = config.getValue(RingsConfigOptions.Common.MAX_ENERGY_CRYSTALS);
                 if (capsMaybe.isPresent())
-                    maxCapacitors = capsMaybe.get();
+                    maxEnergyCrystals = capsMaybe.get();
             } catch (Exception ignored) {
             }
         }
         if (itemStackHandler.getSize() > 0) {
-            capacitorsCount = 0;
+            energyCrystalsCount = 0;
             // inventory background
             ITexture.bindTextureWithMc(TEXTURE_LOCATION);
             GuiHelper.drawModalRectWithCustomSizedTexture(x, y, 0, 0, 90, 40, 128, 128);
-            for (int i = 2; i >= maxCapacitors; i--) {
+            for (int i = 2; i >= maxEnergyCrystals; i--) {
                 // blocked slots
                 GuiHelper.drawModalRectWithCustomSizedTexture(x + 1 + (18 * i), y + 23, 0, 58, 16, 16, 128, 128);
             }
@@ -112,13 +112,13 @@ public class ClientRingsInventoryTooltip implements ClientTooltipComponent {
                     // upgrades
                     renderItemStack(item, x + 18 * slot, y, graphics, font, slot);
                 } else if (slot < 7) {
-                    // capacitors
+                    // energy crystals
                     renderItemStack(item, x + 18 * (slot - 4), y + 22, graphics, font, slot);
                     var energyCap = item.getCapability(ForgeCapabilities.ENERGY).resolve();
                     if (energyCap.isPresent() && energyCap.get() instanceof JSGEnergyStorage energyStorage) {
                         additionalEnergy += energyStorage.getTrueEnergyStored();
                         additionalCapacity += energyStorage.getTrueMaxEnergyStored();
-                        capacitorsCount++;
+                        energyCrystalsCount++;
                     }
                 } else if (slot == 10) {
                     // biome overlay slot
@@ -126,8 +126,8 @@ public class ClientRingsInventoryTooltip implements ClientTooltipComponent {
                 }
             }
         }
-        if (capacitorsCount > 3) capacitorsCount = 3;
-        return new InventoryRenderEnergyResult(additionalEnergy, additionalCapacity, 3 - capacitorsCount);
+        if (energyCrystalsCount > 3) energyCrystalsCount = 3;
+        return new InventoryRenderEnergyResult(additionalEnergy, additionalCapacity, 3 - energyCrystalsCount);
     }
 
     protected void renderItemStack(ItemStack item, int x, int y, GuiGraphics graphics, Font font, int slot) {
