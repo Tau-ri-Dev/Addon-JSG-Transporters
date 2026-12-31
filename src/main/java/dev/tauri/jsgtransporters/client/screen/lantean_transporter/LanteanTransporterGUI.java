@@ -13,6 +13,8 @@ import dev.tauri.jsgcore.common.helper.JSGMinecraftHelper;
 import dev.tauri.jsgcore.mapping.JSGMapping;
 import dev.tauri.jsgtransporters.JSGTransporters;
 import dev.tauri.jsgtransporters.client.screen.lantean_transporter.element.LTNetworkTabBar;
+import dev.tauri.jsgtransporters.client.screen.lantean_transporter.tabs.NetworkTab;
+import dev.tauri.jsgtransporters.client.screen.lantean_transporter.tabs.NetworkUnavailableTab;
 import dev.tauri.jsgtransporters.common.blockentity.lantean_transporter.LanteanTransporterBE;
 import dev.tauri.jsgtransporters.common.lantean_transporter.LanteanTransporterData;
 import dev.tauri.jsgtransporters.common.lantean_transporter.network.LanteanTransporterPos;
@@ -21,6 +23,7 @@ import dev.tauri.jsgtransporters.common.packet.packets.LanteanTranporterDataRequ
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.tabs.Tab;
 import net.minecraft.client.gui.components.tabs.TabManager;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
@@ -117,8 +120,12 @@ public class LanteanTransporterGUI extends Screen {
         this.guiInnerTop = this.guiTop + 3;
         var seletedTab = Optional.ofNullable(networkTabBar).map(t -> t.selectedTab).orElse(0);
         var builder = LTNetworkTabBar.builder(this.tabManager, this.guiInnerLeft, this.guiInnerTop, this.xInnerSize);
-        for (var tab : data.networks) {
-            builder.addTabs();
+        for (int i = 0; i < data.networks.length; i++) {
+            Tab tab = new NetworkUnavailableTab(this);
+            if (data.networks[i] != null) {
+                tab = new NetworkTab(this, data.networks[i], Optional.ofNullable(data.connectedNetworks.get(data.networks[i])).orElse("Unknown"));
+            }
+            builder.addTabs(tab);
         }
         this.networkTabBar = builder.build();
         addRenderableWidget(networkTabBar);

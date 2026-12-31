@@ -21,7 +21,8 @@ public class LanteanTransporterData {
         this.pos = transporter.getNetworkPos();
         this.networks = transporter.getNetworks();
         this.connectedNetworks = transporter.getNetworkNamesByID();
-        this.reachableTransportersByNetwork = LanteanTransporterBE.getNetwork().getReachableByNetwork(pos, JSGTConfig.General.lanteanTransporterMaxGraphTraversalDepth.get());
+        this.reachableTransportersByNetwork = LanteanTransporterBE.getNetwork().getReachableByNetwork(pos,
+                JSGTConfig.General.lanteanTransporterMaxGraphTraversalDepth.get());
         this.translated = transporter.hasUpgrade(LanteanTransporterBE.LanteanTransporterUpgradeEnum.TRANSLATION);
     }
 
@@ -64,8 +65,7 @@ public class LanteanTransporterData {
                         transporters.add(new LanteanTransporterPos(networkBuf));
                     }
                     return transporters;
-                }
-        );
+                });
         this.translated = buf.readBoolean();
     }
 }

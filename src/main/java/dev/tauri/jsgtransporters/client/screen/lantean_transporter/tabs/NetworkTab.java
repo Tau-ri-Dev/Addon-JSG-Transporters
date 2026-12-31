@@ -1,4 +1,4 @@
-package dev.tauri.jsgtransporters.client.screen.lantean_transporter;
+package dev.tauri.jsgtransporters.client.screen.lantean_transporter.tabs;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -16,6 +16,7 @@ import dev.tauri.jsgcore.common.registry.CoreFonts;
 import dev.tauri.jsgcore.common.util.math.MathHelper;
 import dev.tauri.jsgcore.mapping.JSGMapping;
 import dev.tauri.jsgtransporters.JSGTransporters;
+import dev.tauri.jsgtransporters.client.screen.lantean_transporter.LanteanTransporterGUI;
 import dev.tauri.jsgtransporters.common.lantean_transporter.network.LanteanTransporterPos;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -36,7 +37,7 @@ public class NetworkTab implements Tab {
 
     public Set<LanteanTransporterPos> transporters;
 
-    protected Object map;
+    protected NetworkMap map;
     protected final UUID networkId;
 
     public NetworkTab(LanteanTransporterGUI baseGUI, UUID networkId, String title) {
@@ -74,14 +75,14 @@ public class NetworkTab implements Tab {
     public void tick() {
         Tab.super.tick();
         if (map != null) {
-            // map.tick();
+            map.tick();
         }
     }
 
     public void reloadNetwork() {
         transporters = baseGUI.data.reachableTransportersByNetwork.get(networkId);
         if (map != null) {
-            // map.reloadNetwork(transporters);
+            map.reloadNetworkMap(transporters);
         }
     }
 
@@ -89,8 +90,7 @@ public class NetworkTab implements Tab {
         if (this.transporters == null) {
             transporters = new HashSet<>();
         }
-        // map = new NetworkMap(0, 0, baseGUI.x, transporters);
-        // //TODO: Implement map
+        map = new NetworkMap(0, 0, baseGUI.xInnerSize, baseGUI.yInnerSize, transporters);
     }
 
     public class NetworkMap extends SubScreen {
