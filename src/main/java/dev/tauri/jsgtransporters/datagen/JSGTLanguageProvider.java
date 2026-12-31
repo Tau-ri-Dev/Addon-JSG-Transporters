@@ -64,6 +64,9 @@ public class JSGTLanguageProvider extends CoreLanguageProvider {
         add("gui.transportrings." + JSGTransporters.MOD_ID + ".ori_address", "Ori Address");
         add("gui.transportrings." + JSGTransporters.MOD_ID + ".ancient_address", "Ancient Address");
 
+        add("gui.lantean_transporter.tab.network.map.you_are_here", "You are here");
+        add("gui.lantean_transporter.tab.network.unavailable", "Network Unavailable");
+
         //ACTION BAR MESSAGES
         add("block." + JSGTransporters.MOD_ID + ".rings.message.address_malformed", "Address malformed");
         add("block." + JSGTransporters.MOD_ID + ".rings.message.out_of_range", "Target Rings are out of range");
