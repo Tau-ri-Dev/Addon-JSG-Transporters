@@ -8,20 +8,21 @@ import dev.tauri.jsgtransporters.common.packet.JSGTPacketHandler;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.network.NetworkEvent.Context;
 
-public class LanteanTranporterDataRequestPacketToServer extends JSGPacket{
+public class LanteanTransporterDataRequestPacketToServer extends JSGPacket{
     protected LanteanTransporterPos networkPos;
 
-    public LanteanTranporterDataRequestPacketToServer(LanteanTransporterPos networkPos) {
+    public LanteanTransporterDataRequestPacketToServer(LanteanTransporterPos networkPos) {
         this.networkPos = networkPos;
     }
 
-    public LanteanTranporterDataRequestPacketToServer(FriendlyByteBuf buf) {
+    @SuppressWarnings("unused")
+    public LanteanTransporterDataRequestPacketToServer(FriendlyByteBuf buf) {
         super(buf);
     }
 
     @Override
-    public void fromBytes(FriendlyByteBuf arg0) {
-        networkPos = new LanteanTransporterPos(arg0);
+    public void fromBytes(FriendlyByteBuf buf) {
+        networkPos = new LanteanTransporterPos(buf);
     }
 
     @Override
@@ -37,8 +38,8 @@ public class LanteanTranporterDataRequestPacketToServer extends JSGPacket{
     }
 
     @Override
-    public void toBytes(FriendlyByteBuf arg0) {
-        networkPos.toBytes(arg0);
+    public void toBytes(FriendlyByteBuf buf) {
+        networkPos.toBytes(buf);
     }
 
 }

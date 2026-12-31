@@ -19,7 +19,7 @@ import dev.tauri.jsgtransporters.common.blockentity.lantean_transporter.LanteanT
 import dev.tauri.jsgtransporters.common.lantean_transporter.LanteanTransporterData;
 import dev.tauri.jsgtransporters.common.lantean_transporter.network.LanteanTransporterPos;
 import dev.tauri.jsgtransporters.common.packet.JSGTPacketHandler;
-import dev.tauri.jsgtransporters.common.packet.packets.LanteanTranporterDataRequestPacketToServer;
+import dev.tauri.jsgtransporters.common.packet.packets.LanteanTransporterDataRequestPacketToServer;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -88,7 +88,7 @@ public class LanteanTransporterGUI extends Screen {
     }
 
     public void requestTransporterData() {
-        JSGTPacketHandler.sendToServer(new LanteanTranporterDataRequestPacketToServer(transporterPos));
+        JSGTPacketHandler.sendToServer(new LanteanTransporterDataRequestPacketToServer(transporterPos));
     }
 
     public void recomputeTabs() {

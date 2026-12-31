@@ -3,15 +3,8 @@ package dev.tauri.jsgtransporters.common.packet;
 import dev.tauri.jsgcore.common.packet.SimplePacketHandler;
 import dev.tauri.jsgcore.mapping.JSGMapping;
 import dev.tauri.jsgtransporters.JSGTransporters;
-import dev.tauri.jsgtransporters.common.lantean_transporter.LanteanTransporterData;
-import dev.tauri.jsgtransporters.common.packet.packets.CPButtonClickedToServer;
-import dev.tauri.jsgtransporters.common.packet.packets.LanteanTranporterDataRequestPacketToServer;
-import dev.tauri.jsgtransporters.common.packet.packets.LanteanTransporterDataPacketToClient;
-import dev.tauri.jsgtransporters.common.packet.packets.LanteanTransporterDialRequestToServer;
-import dev.tauri.jsgtransporters.common.packet.packets.LanteanTransporterGuiOpenToClient;
-import dev.tauri.jsgtransporters.common.packet.packets.SaveRingsSettingsToServer;
+import dev.tauri.jsgtransporters.common.packet.packets.*;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.PacketDistributor;
 
 @SuppressWarnings("unused")
@@ -32,15 +25,14 @@ public class JSGTPacketHandler {
     }
 
     public static void init() {
-        int index = -1;
         // to server
-        HANDLER.registerPacket(CPButtonClickedToServer.class, ++index, NetworkDirection.PLAY_TO_SERVER, CPButtonClickedToServer::new);
-        HANDLER.registerPacket(SaveRingsSettingsToServer.class, ++index, NetworkDirection.PLAY_TO_SERVER, SaveRingsSettingsToServer::new);
-        HANDLER.registerPacket(LanteanTranporterDataRequestPacketToServer.class, ++index, NetworkDirection.PLAY_TO_SERVER, LanteanTranporterDataRequestPacketToServer::new);
-        HANDLER.registerPacket(LanteanTransporterDialRequestToServer.class, ++index, NetworkDirection.PLAY_TO_SERVER, LanteanTransporterDialRequestToServer::new);
+        HANDLER.registerPacketToServer(CPButtonClickedToServer.class);
+        HANDLER.registerPacketToServer(SaveRingsSettingsToServer.class);
+        HANDLER.registerPacketToServer(LanteanTransporterDataRequestPacketToServer.class);
+        HANDLER.registerPacketToServer(LanteanTransporterDialRequestToServer.class);
 
         // to client
-        HANDLER.registerPacket(LanteanTransporterDataPacketToClient.class, ++index, NetworkDirection.PLAY_TO_CLIENT, LanteanTransporterDataPacketToClient::new);
-        HANDLER.registerPacket(LanteanTransporterGuiOpenToClient.class, ++index, NetworkDirection.PLAY_TO_CLIENT, LanteanTransporterGuiOpenToClient::new);
+        HANDLER.registerPacketToClient(LanteanTransporterDataPacketToClient.class);
+        HANDLER.registerPacketToClient(LanteanTransporterGuiOpenToClient.class);
     }
 }
