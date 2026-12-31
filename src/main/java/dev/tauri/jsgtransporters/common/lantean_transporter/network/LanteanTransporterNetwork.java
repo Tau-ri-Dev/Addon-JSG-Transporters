@@ -200,6 +200,7 @@ public class LanteanTransporterNetwork extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag pCompoundTag) {
+        JSGTransporters.logger.info("Saving LANTEAN TRANSPORTER NETWORK: Started");
         CompoundTag networksCompound = new CompoundTag();
         TRANSPORTERS_BY_NETWORK_UUID.keySet().stream().sorted().forEach(networkUUID -> {
             var networkCompound = new CompoundTag();
@@ -231,6 +232,7 @@ public class LanteanTransporterNetwork extends SavedData {
             networksCompound.put(networkUUID.toString(), networkCompound);
         });
         pCompoundTag.put("networks", networksCompound);
+        JSGTransporters.logger.info("Saving LANTEAN TRANSPORTER NETWORK: Done");
         return pCompoundTag;
     }
 }
