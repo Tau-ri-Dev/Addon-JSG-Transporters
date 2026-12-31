@@ -40,7 +40,7 @@ public class LanteanTransporterMemberBE extends JSGBlockEntity {
     @Override
     public void load(CompoundTag compound) {
         super.load(compound);
-        if (compound.contains("bosePos"))
+        if (compound.contains("basePos"))
             basePos = BlockPos.of(compound.getLong("basePos"));
     }
 }
