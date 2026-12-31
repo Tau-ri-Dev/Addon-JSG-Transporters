@@ -7,6 +7,7 @@ import dev.tauri.jsgtransporters.common.lantean_transporter.LanteanTransporterDa
 import dev.tauri.jsgtransporters.common.packet.packets.CPButtonClickedToServer;
 import dev.tauri.jsgtransporters.common.packet.packets.LanteanTranporterDataRequestPacketToServer;
 import dev.tauri.jsgtransporters.common.packet.packets.LanteanTransporterDataPacketToClient;
+import dev.tauri.jsgtransporters.common.packet.packets.LanteanTransporterDialRequestToServer;
 import dev.tauri.jsgtransporters.common.packet.packets.LanteanTransporterGuiOpenToClient;
 import dev.tauri.jsgtransporters.common.packet.packets.SaveRingsSettingsToServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,6 +37,7 @@ public class JSGTPacketHandler {
         HANDLER.registerPacket(CPButtonClickedToServer.class, ++index, NetworkDirection.PLAY_TO_SERVER, CPButtonClickedToServer::new);
         HANDLER.registerPacket(SaveRingsSettingsToServer.class, ++index, NetworkDirection.PLAY_TO_SERVER, SaveRingsSettingsToServer::new);
         HANDLER.registerPacket(LanteanTranporterDataRequestPacketToServer.class, ++index, NetworkDirection.PLAY_TO_SERVER, LanteanTranporterDataRequestPacketToServer::new);
+        HANDLER.registerPacket(LanteanTransporterDialRequestToServer.class, ++index, NetworkDirection.PLAY_TO_SERVER, LanteanTransporterDialRequestToServer::new);
 
         // to client
         HANDLER.registerPacket(LanteanTransporterDataPacketToClient.class, ++index, NetworkDirection.PLAY_TO_CLIENT, LanteanTransporterDataPacketToClient::new);

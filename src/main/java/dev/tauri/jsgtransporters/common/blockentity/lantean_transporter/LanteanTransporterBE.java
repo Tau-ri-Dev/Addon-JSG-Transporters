@@ -11,6 +11,7 @@ import dev.tauri.jsgcore.common.multistructure.IMultiStructureBE;
 import dev.tauri.jsgcore.common.packet.JSGCorePacketHandler;
 import dev.tauri.jsgcore.common.packet.packets.StateUpdatePacketToClient;
 import dev.tauri.jsgcore.common.packet.packets.StateUpdateRequestToServer;
+import dev.tauri.jsgcore.common.power.general.EnergyRequiredToOperate;
 import dev.tauri.jsgcore.common.power.general.LargeEnergyStorage;
 import dev.tauri.jsgcore.common.registry.CoreStateTypes;
 import dev.tauri.jsgcore.common.util.EnumKeyInterface;
@@ -18,7 +19,12 @@ import dev.tauri.jsgcore.common.util.EnumKeyMap;
 import dev.tauri.jsgcore.common.util.IUpgrade;
 import dev.tauri.jsgcore.common.util.JSGItemStackHandler;
 import dev.tauri.jsgtransporters.JSGTransporters;
+import dev.tauri.jsgtransporters.common.energy.EnergyRequiredToOperateLanteanTransporter;
+import dev.tauri.jsgtransporters.common.helpers.TeleportHelper;
+import dev.tauri.jsgtransporters.common.helpers.UntransportableBlockException;
+import dev.tauri.jsgtransporters.common.helpers.TeleportHelper.SwapFailurePowerSide;
 import dev.tauri.jsgtransporters.common.item.lantean_transporter.LanteanTransporterNetworkCrystal;
+import dev.tauri.jsgtransporters.common.lantean_transporter.LanteanTransporterConnectResult;
 import dev.tauri.jsgtransporters.common.lantean_transporter.network.LanteanTransporterNetwork;
 import dev.tauri.jsgtransporters.common.lantean_transporter.network.LanteanTransporterPos;
 import dev.tauri.jsgtransporters.common.multistructure.mergehelper.LanteanTransporterMergeHelper;
@@ -30,6 +36,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -73,7 +80,7 @@ public class LanteanTransporterBE extends JSGBlockEntity
         Map<UUID, String> map = new HashMap<>();
         for (int i = 0; i < networks.length; i++) {
             if (networks[i] != null) {
-                map.put(networks[i], Optional.ofNullable(networkNames[i]).orElse(String.valueOf((char)'A'+i)));
+                map.put(networks[i], Optional.ofNullable(networkNames[i]).orElse(String.valueOf((char) 'A' + i)));
             }
         }
         return map;
@@ -389,6 +396,9 @@ public class LanteanTransporterBE extends JSGBlockEntity
     }
 
     protected TargetPoint targetPoint;
+    private boolean busy = false;
+    private EnergyRequiredToOperateLanteanTransporter energyToOperate;
+    private LanteanTransporterBE target;
 
     @Override
     public void onLoad() {
@@ -402,7 +412,8 @@ public class LanteanTransporterBE extends JSGBlockEntity
                 JSGCorePacketHandler.sendToServer(
                         new StateUpdateRequestToServer(getBlockPos(), CoreStateTypes.RENDERER_STATE.get()));
                 // JSGCorePacketHandler
-                //         .sendToServer(new StateUpdateRequestToServer(getBlockPos(), CoreStateTypes.GUI_STATE.get()));
+                // .sendToServer(new StateUpdateRequestToServer(getBlockPos(),
+                // CoreStateTypes.GUI_STATE.get()));
             }
         }
         super.onLoad();
@@ -439,5 +450,85 @@ public class LanteanTransporterBE extends JSGBlockEntity
             return BY_ITEM.contains(item);
         }
 
+    }
+
+    public LanteanTransporterConnectResult tryConnect(LanteanTransporterPos remotePos, ServerPlayer sender) {
+        if (level == null || level.isClientSide) {
+            return LanteanTransporterConnectResult.CLIENT;
+        }
+        if (!isMerged()) {
+            return LanteanTransporterConnectResult.NOT_MERGED;
+        }
+        if (remotePos.getBlockEntity() == null || !remotePos.getBlockEntity().isMerged()) {
+            return LanteanTransporterConnectResult.TARGET_NOT_MERGED;
+        }
+        if (isBusy()) {
+            return LanteanTransporterConnectResult.BUSY;
+        }
+        if (remotePos.getBlockEntity().isBusy()) {
+            return LanteanTransporterConnectResult.BUSY_TARGET;
+        }
+
+        var energyNeeded = getEnergyToOperate(remotePos);
+        if (energyNeeded.getEnergyToStart() > getEnergyStored()) {
+            return LanteanTransporterConnectResult.NO_POWER;
+        }
+        var remoteBE = remotePos.getBlockEntity();
+
+        busy = true;
+        remoteBE.busy = true;
+        energyToOperate = energyNeeded;
+        remoteBE.energyToOperate = energyNeeded;
+        target = remoteBE;
+        setChanged();
+        remoteBE.setChanged();
+        startTeleport(false);
+        remoteBE.startTeleport(true);
+        return LanteanTransporterConnectResult.OK;
+    }
+
+    private void startTeleport(boolean slave) {
+        if (slave)
+            return;
+        teleport();
+    }
+
+    private void teleport() {
+        var local = getVolume();
+        var remote = target.getVolume();
+        try {
+            SwapFailurePowerSide sucess = TeleportHelper.rotateAndSwapVolumes(local, remote,
+                    energyToOperate::getEnergyForTransport, target.energyToOperate::getEnergyForTransport, (l, r) -> {
+                        if (!energyStorage.canFullyExtract(l)) {
+                            throw new IllegalStateException("local");
+                        }
+                        if (!target.energyStorage.canFullyExtract(r)) {
+                            throw new IllegalStateException("remote");
+                        }
+                        energyStorage.extractLongEnergy(l, false);
+                        target.energyStorage.extractLongEnergy(r, false);
+                    });
+        } catch (IllegalArgumentException e) {
+            JSGTransporters.logger.error("Error while transporting", e);
+        } catch (UntransportableBlockException e) {
+            JSGTransporters.logger.info("Transport failed due to untransportable block", e);
+        }
+    }
+
+    private TeleportHelper.Volume getVolume() {
+        final TeleportHelper.Volume volume = new TeleportHelper.Volume(level,
+                getBlockPos().offset(mergeHelper.getHorizontalFacing().getNormal()).offset(0, 2, 0),
+                getBlockPos().offset(mergeHelper.getHorizontalFacing().getNormal().multiply(3)
+                        .offset(mergeHelper.getHorizontalFacing().getClockWise().getNormal())),
+                mergeHelper.getHorizontalFacing());
+        return volume;
+    }
+
+    private EnergyRequiredToOperateLanteanTransporter getEnergyToOperate(LanteanTransporterPos remotePos) {
+        return new EnergyRequiredToOperateLanteanTransporter(0, 0); // TODO remove temporary zero energy requirement
+    }
+
+    private boolean isBusy() {
+        return busy;
     }
 }

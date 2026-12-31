@@ -10,6 +10,8 @@ public enum LanteanTransporterConnectResult {
     BUSY_TARGET,
     OBSTRUCTED,
     OBSTRUCTED_TARGET,
+    NOT_MERGED,
+    TARGET_NOT_MERGED,
     CLIENT;
     public final String translationKey;
 
