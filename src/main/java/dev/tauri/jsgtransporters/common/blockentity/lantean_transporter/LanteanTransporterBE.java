@@ -18,6 +18,7 @@ import dev.tauri.jsgcore.common.util.EnumKeyMap;
 import dev.tauri.jsgcore.common.util.IUpgrade;
 import dev.tauri.jsgcore.common.util.JSGItemStackHandler;
 import dev.tauri.jsgtransporters.JSGTransporters;
+import dev.tauri.jsgtransporters.common.item.lantean_transporter.LanteanTransporterNetworkCrystal;
 import dev.tauri.jsgtransporters.common.lantean_transporter.network.LanteanTransporterNetwork;
 import dev.tauri.jsgtransporters.common.lantean_transporter.network.LanteanTransporterPos;
 import dev.tauri.jsgtransporters.common.multistructure.mergehelper.LanteanTransporterMergeHelper;
@@ -172,6 +173,10 @@ public class LanteanTransporterBE extends JSGBlockEntity
         }
     };
 
+    public JSGItemStackHandler getInventory() {
+        return inventory;
+    }
+
     public boolean hasUpgrade(IUpgrade upgrade) {
         for (int i = 0; i <= 2; i++) {
             ItemStack stack = inventory.getStackInSlot(i);
@@ -256,9 +261,11 @@ public class LanteanTransporterBE extends JSGBlockEntity
         for (int i = 0; i <= 2; i++) {
             ItemStack stack = inventory.getStackInSlot(i);
             if (!stack.isEmpty() && stack.is(JSGTItems.LANTEAN_TRANSPORTER_NETWORK_CRYSTAL.get())) {
-                UUID newNetwork = stack.getOrCreateTag().getUUID("network");
+                UUID newNetwork = LanteanTransporterNetworkCrystal.getNetworkIdFromStack(stack);
                 if (networks[i] != newNetwork) {
-                    getNetwork().removeTransporter(getNetworkPos(), networks[i]);
+                    if (networks[i] != null) {
+                        getNetwork().removeTransporter(getNetworkPos(), networks[i]);
+                    }
                     networks[i] = newNetwork;
                     getNetwork().putTransporter(getNetworkPos(), networks[i]);
                     changed = true;
@@ -394,8 +401,8 @@ public class LanteanTransporterBE extends JSGBlockEntity
             } else {
                 JSGCorePacketHandler.sendToServer(
                         new StateUpdateRequestToServer(getBlockPos(), CoreStateTypes.RENDERER_STATE.get()));
-                JSGCorePacketHandler
-                        .sendToServer(new StateUpdateRequestToServer(getBlockPos(), CoreStateTypes.GUI_STATE.get()));
+                // JSGCorePacketHandler
+                //         .sendToServer(new StateUpdateRequestToServer(getBlockPos(), CoreStateTypes.GUI_STATE.get()));
             }
         }
         super.onLoad();
