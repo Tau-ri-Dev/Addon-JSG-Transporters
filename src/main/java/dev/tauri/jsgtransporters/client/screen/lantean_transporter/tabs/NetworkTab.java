@@ -111,11 +111,11 @@ public class NetworkTab implements INetworkTab {
             }
 
             public void updatePosition(double scale) {
-                setX((int) (info.transporterPos.getX() * scale));
-                setY((int) (info.transporterPos.getZ() * scale));
                 var w = (int) (16 * MathHelper.clamp(scale / 2f, 0.5f, 1f));
                 setWidth(w);
                 setHeight(w);
+                setX((int) (info.transporterPos.getX() * scale) - getWidth() / 2);
+                setY((int) (info.transporterPos.getZ() * scale) - getHeight() / 2);
             }
 
             @Override
@@ -201,9 +201,7 @@ public class NetworkTab implements INetworkTab {
             }
 
             public void select() {
-                JSGTPacketHandler.sendToServer(
-                        new LanteanTransporterDialRequestToServer(NetworkTab.this.baseGUI.transporterPos, this.info));
-                NetworkTab.this.baseGUI.onClose();
+                NetworkMap.this.select(this.info);
             }
         }
 
@@ -214,6 +212,8 @@ public class NetworkTab implements INetworkTab {
         public int minXY = 0;
         public int maxXY = 0;
 
+        public TransporterWidget hereWidget = null;
+
         public final Map<LanteanTransporterPos, TransporterWidget> transporterWidgets = new HashMap<>();
 
         public NetworkMap(int x, int y, int width, int height, Set<LanteanTransporterPos> transporters) {
@@ -222,7 +222,9 @@ public class NetworkTab implements INetworkTab {
         }
 
         public void reloadNetworkMap(Set<LanteanTransporterPos> transporters) {
-            if (transporterWidgets.keySet().equals(transporters))
+            var existing = new HashSet<>(transporterWidgets.keySet());
+            existing.remove(NetworkTab.this.baseGUI.data.pos);
+            if (existing.equals(transporters))
                 return;
             clearWidgets();
             transporterWidgets.clear();
@@ -243,14 +245,18 @@ public class NetworkTab implements INetworkTab {
                 transporterWidgets.put(transporter, widget);
                 addRenderableWidget(widget);
             }
+            hereWidget = new TransporterWidget(NetworkTab.this.baseGUI.data.pos);
+            hereWidget.updatePosition(scale);
+            transporterWidgets.put(NetworkTab.this.baseGUI.data.pos, hereWidget);
+            addRenderableWidget(hereWidget);
+
             minXY -= 100;
             maxXY += 100;
             currentX = (minXY + maxXY) / 2.0f;
             currentY = currentX;
 
             rescale(0, 0, 0);
-            var p = NetworkTab.this.baseGUI.transporterPos.transporterPos;
-            moveCenterTo(0, 0, true);
+            select(NetworkTab.this.baseGUI.data.pos);
             clampPosition();
         }
 
@@ -290,8 +296,6 @@ public class NetworkTab implements INetworkTab {
                                             + (float) (y - yOriginal) * (float) (y - yOriginal)) / 10000f)
                                     * 0.7f))
                     : 1f;
-            RenderSystem.setShaderColor(1, 1, 1, outsideFactor);
-            graphics.blit(JSGMapping.rl("textures/gui/widgets.png"), (int) x, (int) y, 7, 7, 192, 0, 14, 14, 256, 256);
             RenderSystem.setShaderColor(1, 1, 1, 1);
             if (outsideFactor >= 1f)
                 graphics.drawCenteredString(NetworkTab.this.baseGUI.getMinecraft().font,
@@ -334,12 +338,21 @@ public class NetworkTab implements INetworkTab {
             clampPosition();
         }
 
+        public TransporterWidget selected = null;
+
         public void select(LanteanTransporterPos transporter) {
             var widget = transporterWidgets.get(transporter);
             if (widget == null) {
                 moveCenterTo(0, 0, true);
                 return;
             }
+            if (selected == widget && widget != hereWidget) {
+                JSGTPacketHandler.sendToServer(
+                        new LanteanTransporterDialRequestToServer(NetworkTab.this.baseGUI.transporterPos, transporter));
+                NetworkTab.this.baseGUI.onClose();
+                return;
+            }
+            selected = widget;
             setScale(4);
             moveCenterTo(transporter.transporterPos.getX(), transporter.transporterPos.getZ(), false);
         }
