@@ -553,4 +553,12 @@ public class LanteanTransporterBE extends JSGBlockEntity
     private boolean isBusy() {
         return busy;
     }
+
+    public boolean accessPanelOpen() {
+        return false; // !Temp
+    }
+
+    public boolean accessPanelClosed() {
+        return true; // !Temp
+    }
 }
