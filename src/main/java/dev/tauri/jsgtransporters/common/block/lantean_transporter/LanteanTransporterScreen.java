@@ -88,7 +88,8 @@ public class LanteanTransporterScreen extends AbstractLanteanTransporterBlock
     @Override
     public InteractionResult use(BlockState pState, Level pLevel, BlockPos pPos, Player pPlayer, InteractionHand pHand,
             BlockHitResult pHit) {
-        if (!pLevel.isClientSide && pPlayer instanceof ServerPlayer sp) {
+        if (!pLevel.isClientSide && pPlayer instanceof ServerPlayer sp
+                && pHit.getDirection() == pState.getValue(JSGProperties.FACING_HORIZONTAL_PROPERTY)) {
 
             var be = (LanteanTransporterMemberBE) pLevel.getBlockEntity(pPos);
             if (be.getBasePos().map(pLevel::getBlockEntity).map(t -> ((LanteanTransporterBE) t).isMerged())
