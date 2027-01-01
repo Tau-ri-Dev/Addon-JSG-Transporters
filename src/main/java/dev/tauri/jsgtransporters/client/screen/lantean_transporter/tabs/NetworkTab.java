@@ -8,6 +8,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
+import javax.swing.text.StyleConstants;
+
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import dev.tauri.jsgcore.client.screen.widget.ForegroundRenderable;
@@ -31,7 +33,7 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 
-public class NetworkTab implements Tab {
+public class NetworkTab implements INetworkTab {
 
     protected final GridLayout layout;
     protected final Component title;
@@ -75,7 +77,7 @@ public class NetworkTab implements Tab {
 
     @Override
     public void tick() {
-        Tab.super.tick();
+        INetworkTab.super.tick();
         if (map != null) {
             map.tick();
         }
@@ -93,6 +95,7 @@ public class NetworkTab implements Tab {
             transporters = new HashSet<>();
         }
         map = new NetworkMap(0, 0, baseGUI.xInnerSize, baseGUI.yInnerSize, transporters);
+        this.layout.addChild(map, 0, 0);
     }
 
     public class NetworkMap extends SubScreen {
@@ -198,7 +201,9 @@ public class NetworkTab implements Tab {
             }
 
             public void select() {
-                JSGTPacketHandler.sendToServer(new LanteanTransporterDialRequestToServer(NetworkTab.this.baseGUI.transporterPos, this.info));
+                JSGTPacketHandler.sendToServer(
+                        new LanteanTransporterDialRequestToServer(NetworkTab.this.baseGUI.transporterPos, this.info));
+                NetworkTab.this.baseGUI.player.closeContainer();
             }
         }
 
@@ -217,6 +222,8 @@ public class NetworkTab implements Tab {
         }
 
         public void reloadNetworkMap(Set<LanteanTransporterPos> transporters) {
+            if (transporterWidgets.keySet().equals(transporters))
+                return;
             clearWidgets();
             transporterWidgets.clear();
             minXY = Integer.MAX_VALUE;
@@ -242,6 +249,7 @@ public class NetworkTab implements Tab {
             currentY = currentX;
 
             rescale(0, 0, 0);
+            var p = NetworkTab.this.baseGUI.transporterPos.transporterPos;
             moveCenterTo(0, 0, true);
             clampPosition();
         }
@@ -267,11 +275,11 @@ public class NetworkTab implements Tab {
             // - (int) (minXY * scale) + 50, 0xc5000000);
             renderRaster(graphics, pMouseX, pMouseY, pPartialTick);
 
-            var p = NetworkTab.this.baseGUI.player;
+            var p = NetworkTab.this.baseGUI.transporterPos;
             graphics.pose().pushPose();
             graphics.pose().translate(0, 0, 5);
-            var xOriginal = (int) (p.position().x() * scale) - 4;
-            var yOriginal = (int) (p.position().z() * scale) - 4;
+            var xOriginal = (int) (p.transporterPos.getX() * scale) - 4;
+            var yOriginal = (int) (p.transporterPos.getZ() * scale) - 4;
             var x = (Math.max(-currentX, Math.min(-currentX + NetworkMap.this.getWidth() - 14, xOriginal)));
             var y = (Math.max(-currentY, Math.min(-currentY + NetworkMap.this.getHeight() - 14, yOriginal)));
 
@@ -283,27 +291,31 @@ public class NetworkTab implements Tab {
                                     * 0.7f))
                     : 1f;
             RenderSystem.setShaderColor(1, 1, 1, outsideFactor);
-            graphics.blit(JSGMapping.rl(JSGTransporters.MOD_ID, "textures/gui/widgets.png"), (int) x, (int) y, 7, 7, 192, 0, 14, 14, 256, 256);
+            graphics.blit(JSGMapping.rl("textures/gui/widgets.png"), (int) x, (int) y, 7, 7, 192, 0, 14, 14, 256, 256);
             RenderSystem.setShaderColor(1, 1, 1, 1);
             if (outsideFactor >= 1f)
                 graphics.drawCenteredString(NetworkTab.this.baseGUI.getMinecraft().font,
-                        Component.translatable("gui.lantean_transporter.tab.network.map.you_are_here"),
-                        (int) (p.position().x() * scale), (int) (p.position().z() * scale) - 3 + 2 + 7, 0xffffff);
+                        Component.translatable("gui.lantean_transporter.tab.network.map.you_are_here")
+                            .withStyle(Style.EMPTY.withFont(
+                                NetworkTab.this.baseGUI.data.translated ? Style.DEFAULT_FONT : CoreFonts.ANCIENT_FONT
+                            )),
+                        (int) (p.transporterPos.getX() * scale), (int) (p.transporterPos.getZ() * scale) - 3 + 2 + 7,
+                        0xffffff);
             graphics.pose().popPose();
             graphics.pose().pushPose();
             graphics.pose().translate(-(currentX), -(currentY), 0);
             // Debug info
-            var i = 0;
-            graphics.drawString(Minecraft.getInstance().font, "currentX: " + currentX,
-            10, 10 * (++i), 0xffffff);
-            graphics.drawString(Minecraft.getInstance().font, "currentY: " + currentY,
-            10, 10 * (++i), 0xffffff);
-            graphics.drawString(Minecraft.getInstance().font, "scale: " + scale, 10, 10 *
-            (++i), 0xffffff);
-            graphics.drawString(Minecraft.getInstance().font, "mouseX: " + ((pMouseX -
-            getX() - currentX)) / scale, 10, 10 * (++i), 0xffffff);
-            graphics.drawString(Minecraft.getInstance().font, "mouseY: " + ((pMouseY -
-            getY() - currentY)) / scale, 10, 10 * (++i), 0xffffff);
+            // var i = 0;
+            // graphics.drawString(Minecraft.getInstance().font, "currentX: " + currentX,
+            //         10, 10 * (++i), 0xffffff);
+            // graphics.drawString(Minecraft.getInstance().font, "currentY: " + currentY,
+            //         10, 10 * (++i), 0xffffff);
+            // graphics.drawString(Minecraft.getInstance().font, "scale: " + scale, 10, 10 *
+            //         (++i), 0xffffff);
+            // graphics.drawString(Minecraft.getInstance().font, "mouseX: " + ((pMouseX -
+            //         getX() - currentX)) / scale, 10, 10 * (++i), 0xffffff);
+            // graphics.drawString(Minecraft.getInstance().font, "mouseY: " + ((pMouseY -
+            //         getY() - currentY)) / scale, 10, 10 * (++i), 0xffffff);
             // end debug info
             graphics.pose().popPose();
         }
@@ -316,7 +328,8 @@ public class NetworkTab implements Tab {
             currentX = (int) ((-posX * scale) + destX);
             currentY = (int) ((-posY * scale) + destY);
             if (scaleToFit) {
-                setScale(Math.max((double) getWidth() / ((double) (maxXY - minXY)), (double) getHeight() / ((double) (maxXY - minXY))), getWidth() / 2f, getHeight() / 2f);
+                setScale(Math.max((double) getWidth() / ((double) (maxXY - minXY)),
+                        (double) getHeight() / ((double) (maxXY - minXY))), getWidth() / 2f, getHeight() / 2f);
             }
             clampPosition();
         }
@@ -331,27 +344,31 @@ public class NetworkTab implements Tab {
             moveCenterTo(transporter.transporterPos.getX(), transporter.transporterPos.getZ(), false);
         }
 
-
         protected void renderRaster(GuiGraphics graphics, int pMouseX, int pMouseY, float pPartialTick) {
-            //graphics.fill(-5, -1, 5, 1, 0x445A97AE);
-            //graphics.fill(-1, -5, 1, 5, 0x445A97AE);
-            // TODO: Optimize to render only things visible - this is causing lags when there are gates far apart
-            /*for (var i = 0; i < 2; i++) {
-                for (var x = 0; x <= (i == 0 ? maxXY : -minXY); x += 16) {
-                    if (x != 0 && scale < 0.25f) continue;
-                    var mx = (int) (x * scale);
-                    if (i == 1)
-                        mx = (int) (-x * scale);
-                    graphics.fill(mx - 1, (int) (minXY * scale), mx + 1, (int) (maxXY * scale), x == 0 ? 0x445A97AE : 0x44ABABAB);
-                }
-                for (var y = 0; y <= (i == 0 ? maxXY : -minXY); y += 16) {
-                    if (y != 0 && scale < 0.25f) continue;
-                    var my = (int) (y * scale);
-                    if (i == 1)
-                        my = (int) (-y * scale);
-                    graphics.fill((int) (minXY * scale), my - 1, (int) (maxXY * scale), my + 1, y == 0 ? 0x445A97AE : 0x44ABABAB);
-                }
-            }*/
+            // graphics.fill(-5, -1, 5, 1, 0x445A97AE);
+            // graphics.fill(-1, -5, 1, 5, 0x445A97AE);
+            // TODO: Optimize to render only things visible - this is causing lags when
+            // there are gates far apart
+            /*
+             * for (var i = 0; i < 2; i++) {
+             * for (var x = 0; x <= (i == 0 ? maxXY : -minXY); x += 16) {
+             * if (x != 0 && scale < 0.25f) continue;
+             * var mx = (int) (x * scale);
+             * if (i == 1)
+             * mx = (int) (-x * scale);
+             * graphics.fill(mx - 1, (int) (minXY * scale), mx + 1, (int) (maxXY * scale), x
+             * == 0 ? 0x445A97AE : 0x44ABABAB);
+             * }
+             * for (var y = 0; y <= (i == 0 ? maxXY : -minXY); y += 16) {
+             * if (y != 0 && scale < 0.25f) continue;
+             * var my = (int) (y * scale);
+             * if (i == 1)
+             * my = (int) (-y * scale);
+             * graphics.fill((int) (minXY * scale), my - 1, (int) (maxXY * scale), my + 1, y
+             * == 0 ? 0x445A97AE : 0x44ABABAB);
+             * }
+             * }
+             */
         }
 
         @Override
@@ -384,7 +401,8 @@ public class NetworkTab implements Tab {
         public boolean mouseScrolled(double pMouseX, double pMouseY, double pDelta) {
             var oldScale = scale;
             rescale(pDelta, pMouseX, pMouseY);
-            if (oldScale == scale) return true;
+            if (oldScale == scale)
+                return true;
             clampPosition();
             return true;
         }
@@ -398,7 +416,7 @@ public class NetworkTab implements Tab {
             var mouseWorldX = (mouseX - getX() - currentX) / scale;
             var mouseWorldY = (mouseY - getY() - currentX) / scale;
             setScale(newScale, mouseX - getX(), mouseY - getY());
-            //movePosTo(mouseWorldX, mouseWorldY, mouseX - getX(), mouseY - getY(), false);
+            // movePosTo(mouseWorldX, mouseWorldY, mouseX - getX(), mouseY - getY(), false);
         }
 
         public void setScale(double newScale, double centerX, double centerY) {
@@ -406,18 +424,21 @@ public class NetworkTab implements Tab {
             var oldY = (currentY - (centerY)) / scale;
             var oldScale = scale;
             setScale(newScale);
-            if (oldScale == scale) return;
+            if (oldScale == scale)
+                return;
             currentX = (int) (oldX * newScale) + (centerX);
             currentY = (int) (oldY * newScale) + (centerY);
         }
 
         public void setScale(double newScale) {
-            if ((maxXY - minXY) <= 0) return;
+            if ((maxXY - minXY) <= 0)
+                return;
             if ((maxXY - minXY) * newScale < getWidth())
                 newScale = (double) getWidth() / (double) (maxXY - minXY);
             if ((maxXY - minXY) * newScale < getHeight())
                 newScale = (double) getHeight() / (double) (maxXY - minXY);
-            if (newScale > 4) return;
+            if (newScale > 4)
+                return;
             scale = newScale;
             this.transporterWidgets.values().forEach((g) -> g.updatePosition(scale));
         }

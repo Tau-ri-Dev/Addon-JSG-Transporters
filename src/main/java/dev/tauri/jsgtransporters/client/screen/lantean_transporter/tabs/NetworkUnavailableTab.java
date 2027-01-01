@@ -12,7 +12,7 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 
-public class NetworkUnavailableTab implements Tab {
+public class NetworkUnavailableTab implements INetworkTab {
 
     protected final GridLayout layout;
     protected final Component title;
@@ -47,5 +47,9 @@ public class NetworkUnavailableTab implements Tab {
     public void doLayout(ScreenRectangle pRectangle) {
         layout.arrangeElements();
         FrameLayout.alignInRectangle(layout, pRectangle, 0.5F, 0.16666667F);
+    }
+
+    @Override
+    public void reloadNetwork() {
     }
 }

@@ -517,6 +517,10 @@ public class LanteanTransporterBE extends JSGBlockEntity
         } catch (UntransportableBlockException e) {
             JSGTransporters.logger.info("Transport failed due to untransportable block", e);
         }
+        busy = false;
+        target.busy = false;
+        setChanged();
+        target.setChanged();
     }
 
     private TeleportHelper.Volume getVolume() {
