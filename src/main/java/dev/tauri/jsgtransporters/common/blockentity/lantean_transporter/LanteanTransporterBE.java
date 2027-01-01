@@ -80,7 +80,7 @@ public class LanteanTransporterBE extends JSGBlockEntity
         Map<UUID, String> map = new HashMap<>();
         for (int i = 0; i < networks.length; i++) {
             if (networks[i] != null) {
-                map.put(networks[i], Optional.ofNullable(networkNames[i]).orElse(String.valueOf((char) 'A' + i)));
+                map.put(networks[i], Optional.ofNullable(networkNames[i]).orElse(String.valueOf((char) ('A' + i))));
             }
         }
         return map;
