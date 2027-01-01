@@ -85,7 +85,7 @@ public class LanteanTransporterGUI extends Screen {
         this.player = player;
         this.level = level;
         this.xSize = 512;
-        this.xInnerSize = xSize - 6;
+        this.xInnerSize = xSize - 8;
         this.ySize = 256;
         this.yInnerSize = ySize - 4 - 16;
         var transporter = Optional.of(transporterPos).map(this.level::getBlockEntity).flatMap(t -> {
