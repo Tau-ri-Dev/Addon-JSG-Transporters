@@ -53,8 +53,10 @@ import javax.annotation.Nonnull;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 public class LanteanTransporterBE extends JSGBlockEntity
         implements ITickable, IPreparable, BEStateProvider, IMultiStructureBE<LanteanTransporterMergeHelper> {
@@ -265,15 +267,20 @@ public class LanteanTransporterBE extends JSGBlockEntity
         boolean changed = false;
 
         for (int i = 0; i <= 2; i++) {
+            var currenNetwork = networks[i];
             ItemStack stack = inventory.getStackInSlot(i);
             if (!stack.isEmpty() && stack.is(JSGTItems.LANTEAN_TRANSPORTER_NETWORK_CRYSTAL.get())) {
                 UUID newNetwork = LanteanTransporterNetworkCrystal.getNetworkIdFromStack(stack);
                 if (networks[i] != newNetwork) {
                     if (networks[i] != null) {
-                        try {
-                            getNetwork().removeTransporter(getNetworkPos(), networks[i]);
-                        } catch (NullPointerException e) {
-                            JSGTransporters.logger.error("Error while removing transporter from network", e);
+                        var multiples = getNetworks();
+                        multiples[i] = null;
+                        if (Stream.of(multiples).filter(Objects::nonNull).noneMatch(id -> id.equals(currenNetwork))){
+                            try {
+                                getNetwork().removeTransporter(getNetworkPos(), currenNetwork);
+                            } catch (NullPointerException e) {
+                                JSGTransporters.logger.error("Error while removing transporter from network", e);
+                            }
                         }
                     }
                     networks[i] = newNetwork;
@@ -288,10 +295,18 @@ public class LanteanTransporterBE extends JSGBlockEntity
                 }
             } else {
                 if (networks[i] != null) {
-                    getNetwork().removeTransporter(getNetworkPos(), networks[i]);
-                    changed = true;
-                    networks[i] = null;
-                    networkNames[i] = null;
+                    var multiples = getNetworks();
+                    multiples[i] = null;
+                    if (Stream.of(multiples).filter(Objects::nonNull).noneMatch(id -> id.equals(currenNetwork))){
+                        try {
+                            getNetwork().removeTransporter(getNetworkPos(), networks[i]);
+                            changed = true;
+                            networks[i] = null;
+                            networkNames[i] = null;
+                        } catch (NullPointerException e) {
+                            JSGTransporters.logger.error("Error while removing transporter from network", e);
+                        }
+                    }
                 }
             }
         }
