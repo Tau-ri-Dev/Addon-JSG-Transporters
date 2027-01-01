@@ -11,6 +11,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import dev.tauri.jsgcore.client.screen.util.GuiHelper;
 import dev.tauri.jsgcore.client.texture.ITexture;
 import dev.tauri.jsgcore.common.helper.JSGMinecraftHelper;
+import dev.tauri.jsgcore.common.util.JSGAxisAlignedBB;
 import dev.tauri.jsgcore.mapping.JSGMapping;
 import dev.tauri.jsgtransporters.JSGTransporters;
 import dev.tauri.jsgtransporters.client.screen.lantean_transporter.element.LTNetworkTabBar;
@@ -18,6 +19,7 @@ import dev.tauri.jsgtransporters.client.screen.lantean_transporter.tabs.INetwork
 import dev.tauri.jsgtransporters.client.screen.lantean_transporter.tabs.NetworkTab;
 import dev.tauri.jsgtransporters.client.screen.lantean_transporter.tabs.NetworkUnavailableTab;
 import dev.tauri.jsgtransporters.common.blockentity.lantean_transporter.LanteanTransporterBE;
+import dev.tauri.jsgtransporters.common.helpers.TeleportHelper;
 import dev.tauri.jsgtransporters.common.lantean_transporter.LanteanTransporterData;
 import dev.tauri.jsgtransporters.common.lantean_transporter.network.LanteanTransporterPos;
 import dev.tauri.jsgtransporters.common.packet.JSGTPacketHandler;
@@ -25,7 +27,6 @@ import dev.tauri.jsgtransporters.common.packet.packets.LanteanTransporterDataReq
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.tabs.Tab;
 import net.minecraft.client.gui.components.tabs.TabManager;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
@@ -33,6 +34,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 
 import static dev.tauri.jsgcore.client.screen.util.GuiHelper.drawModalRectWithCustomSizedTexture;
 
@@ -73,7 +75,7 @@ public class LanteanTransporterGUI extends Screen {
         if (!Arrays.equals(oldData.networks, data.networks)) {
             recomputeTabs();
         }
-        for (var tab: tabs){
+        for (var tab : tabs) {
             tab.reloadNetwork();
         }
     }
@@ -104,7 +106,8 @@ public class LanteanTransporterGUI extends Screen {
         JSGTransporters.logger.debug("Recomputing tabs with networks: {}", (Object) data.networks);
         var seletedTab = Optional.ofNullable(networkTabBar).map(t -> t.selectedTab).orElse(0);
         removeWidget(networkTabBar);
-        var builder = LTNetworkTabBar.builder(this.tabManager, this.guiInnerLeft, this.guiTop+this.ySize, this.xInnerSize);
+        var builder = LTNetworkTabBar.builder(this.tabManager, this.guiInnerLeft, this.guiTop + this.ySize,
+                this.xInnerSize);
         for (int i = 0; i < data.networks.length; i++) {
             INetworkTab tab = new NetworkUnavailableTab(this);
             if (data.networks[i] != null) {
@@ -120,9 +123,29 @@ public class LanteanTransporterGUI extends Screen {
         repositionElements();
     }
 
+    public boolean isValid() {
+        final AABB volume = Optional.of(transporterPos.transporterPos).map(this.level::getBlockEntity).flatMap(t -> {
+            if (t instanceof LanteanTransporterBE casted) {
+                return Optional.ofNullable(casted);
+            }
+            return Optional.empty();
+        }).map(LanteanTransporterBE::getVolume)
+                .map(v -> new JSGAxisAlignedBB(v.backLeftTop().getCenter(), v.frontRightBottom().getCenter()).grow(0.5,
+                        0.5, 0.5))
+                .orElse(null);
+        if (volume != null && volume.contains(player.getEyePosition())) {
+            return true;
+        }
+        return false;
+    }
+
     @Override
     public void tick() {
         super.tick();
+        if (!isValid()) {
+            onClose();
+            return;
+        }
         this.tabManager.tickCurrent();
         if (JSGMinecraftHelper.getPlayerTickClientSide() % 20 == 0) {
             requestTransporterData();
@@ -144,6 +167,10 @@ public class LanteanTransporterGUI extends Screen {
     @Override
     protected void init() {
         super.init();
+        if (!isValid()) {
+            onClose();
+            return;
+        }
         this.guiLeft = (this.width - this.xSize) / 2;
         this.guiTop = (this.height - this.ySize) / 2;
         this.guiInnerLeft = this.guiLeft + 4;

@@ -203,7 +203,7 @@ public class NetworkTab implements INetworkTab {
             public void select() {
                 JSGTPacketHandler.sendToServer(
                         new LanteanTransporterDialRequestToServer(NetworkTab.this.baseGUI.transporterPos, this.info));
-                NetworkTab.this.baseGUI.player.closeContainer();
+                NetworkTab.this.baseGUI.onClose();
             }
         }
 

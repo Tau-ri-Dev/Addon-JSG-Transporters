@@ -523,7 +523,7 @@ public class LanteanTransporterBE extends JSGBlockEntity
         target.setChanged();
     }
 
-    private TeleportHelper.Volume getVolume() {
+    public TeleportHelper.Volume getVolume() {
         final TeleportHelper.Volume volume = new TeleportHelper.Volume(level,
                 getBlockPos().offset(mergeHelper.getHorizontalFacing().getNormal()).offset(0, 2, 0),
                 getBlockPos().offset(mergeHelper.getHorizontalFacing().getNormal().multiply(3)
