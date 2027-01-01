@@ -143,11 +143,10 @@ public class NetworkTab implements INetworkTab {
 
                 RenderSystem.enableBlend();
                 RenderSystem.setShaderColor(1, 1, 1, outsideFactor);
-                // if (outsideFactor >= 1f && !entry.getKey().getName().isEmpty()) {
-                // graphics.drawCenteredString(LanteanTransporterNetworkTab.this.baseGUI.data.translated?LanteanTransporterNetworkTab.this.baseGUI.getMinecraft().font
-                // : CoreFonts.ANCIENT_FONT, info.getName(), (int) (x + (wh / 2f)), (int) (y -
-                // 10), 0xffffff);
-                // }
+                    if (outsideFactor >= 1f && JSGTConfig.General.lanteanTransporterGUINameDisplayMode.get().map()) {
+                    graphics.drawCenteredString(NetworkTab.this.baseGUI.getMinecraft().font, Component.literal(info.getName()).withStyle(Style.EMPTY.withFont(NetworkTab.this.baseGUI.data.translated? Style.DEFAULT_FONT
+                    : CoreFonts.ANCIENT_FONT)), (int) (x + (wh / 2f)), (int) y + 3 - 2 - 7, 0xffffff);
+                }
                 graphics.blit(
                         JSGMapping.rl(JSGTransporters.MOD_ID, "textures/gui/lantean_transporter/transporter_blip.png"),
                         (int) x, (int) y, 0, 0.0F, 0.0F, wh, wh, wh, wh);
@@ -164,7 +163,7 @@ public class NetworkTab implements INetworkTab {
                     boolean otherRendered) {
                 if (otherRendered)
                     return false;
-                if (isHovered()) {
+                if (isHovered() && JSGTConfig.General.lanteanTransporterGUINameDisplayMode.get().hover()) {
                     graphics.renderComponentTooltip(NetworkTab.this.baseGUI.getMinecraft().font,
                             List.of(
                                     Component.literal(info.getName())

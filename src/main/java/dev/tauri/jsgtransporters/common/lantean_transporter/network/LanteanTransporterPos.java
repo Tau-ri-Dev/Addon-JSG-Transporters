@@ -31,7 +31,7 @@ public class LanteanTransporterPos implements INBTSerializable<CompoundTag>, Com
     }
 
     public String getName() {
-        return this.name == null ? "" : this.name;
+        return this.name == null ? "unnamed" : this.name;
     }
 
     public LanteanTransporterPos(ResourceKey<Level> dimension, BlockPos transporterPos) {
