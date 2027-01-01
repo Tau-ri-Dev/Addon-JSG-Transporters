@@ -8,8 +8,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-import javax.swing.text.StyleConstants;
-
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import dev.tauri.jsgcore.client.screen.widget.ForegroundRenderable;
@@ -19,13 +17,12 @@ import dev.tauri.jsgcore.common.util.math.MathHelper;
 import dev.tauri.jsgcore.mapping.JSGMapping;
 import dev.tauri.jsgtransporters.JSGTransporters;
 import dev.tauri.jsgtransporters.client.screen.lantean_transporter.LanteanTransporterGUI;
+import dev.tauri.jsgtransporters.common.config.JSGTConfig;
 import dev.tauri.jsgtransporters.common.lantean_transporter.network.LanteanTransporterPos;
 import dev.tauri.jsgtransporters.common.packet.JSGTPacketHandler;
 import dev.tauri.jsgtransporters.common.packet.packets.LanteanTransporterDialRequestToServer;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.tabs.Tab;
 import net.minecraft.client.gui.layouts.FrameLayout;
 import net.minecraft.client.gui.layouts.GridLayout;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -120,7 +117,6 @@ public class NetworkTab implements INetworkTab {
 
             @Override
             protected void renderWidget(GuiGraphics graphics, int pMouseX, int pMouseY, float pPartialTick) {
-                var pos = info.transporterPos;
                 this.isHovered = ((pMouseX - currentX - NetworkMap.this.getX()) >= this.getX() &&
                         (pMouseX - currentX - NetworkMap.this.getX()) < this.getX() + this.getWidth()
                         &&
@@ -425,10 +421,7 @@ public class NetworkTab implements INetworkTab {
                 newScale *= Math.abs(delta / 4) + 1;
             else
                 newScale /= Math.abs(delta / 4) + 1;
-            var mouseWorldX = (mouseX - getX() - currentX) / scale;
-            var mouseWorldY = (mouseY - getY() - currentX) / scale;
             setScale(newScale, mouseX - getX(), mouseY - getY());
-            // movePosTo(mouseWorldX, mouseWorldY, mouseX - getX(), mouseY - getY(), false);
         }
 
         public void setScale(double newScale, double centerX, double centerY) {

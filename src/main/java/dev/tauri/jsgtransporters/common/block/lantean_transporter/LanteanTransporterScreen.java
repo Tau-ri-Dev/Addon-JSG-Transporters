@@ -85,6 +85,7 @@ public class LanteanTransporterScreen extends AbstractLanteanTransporterBlock
         return Shapes.block();
     }
 
+    @SuppressWarnings("deprecation")
     @Override
     public InteractionResult use(BlockState pState, Level pLevel, BlockPos pPos, Player pPlayer, InteractionHand pHand,
             BlockHitResult pHit) {

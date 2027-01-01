@@ -11,7 +11,6 @@ import dev.tauri.jsgcore.common.multistructure.IMultiStructureBE;
 import dev.tauri.jsgcore.common.packet.JSGCorePacketHandler;
 import dev.tauri.jsgcore.common.packet.packets.StateUpdatePacketToClient;
 import dev.tauri.jsgcore.common.packet.packets.StateUpdateRequestToServer;
-import dev.tauri.jsgcore.common.power.general.EnergyRequiredToOperate;
 import dev.tauri.jsgcore.common.power.general.LargeEnergyStorage;
 import dev.tauri.jsgcore.common.registry.CoreStateTypes;
 import dev.tauri.jsgcore.common.util.EnumKeyInterface;

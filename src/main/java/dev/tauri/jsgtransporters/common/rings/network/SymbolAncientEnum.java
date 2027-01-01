@@ -1,7 +1,6 @@
 package dev.tauri.jsgtransporters.common.rings.network;
 
 import dev.tauri.jsgcore.client.model.IModelLoader;
-import dev.tauri.jsgcore.client.screen.tab.ITab;
 import dev.tauri.jsgcore.client.screen.tab.tabs.TabAddress;
 import dev.tauri.jsgcore.client.texture.ITextureLoader;
 import dev.tauri.jsgcore.common.symbol.SymbolInterface;

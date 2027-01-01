@@ -31,7 +31,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
 public class LTNetworkTabBar extends AbstractContainerEventHandler
-        implements Renderable, GuiEventListener, NarratableEntry {
+        implements Renderable, NarratableEntry {
     private static final Component USAGE_NARRATION = Component.translatable("narration.tab_navigation.usage");
     private final GridLayout layout;
     private int width;

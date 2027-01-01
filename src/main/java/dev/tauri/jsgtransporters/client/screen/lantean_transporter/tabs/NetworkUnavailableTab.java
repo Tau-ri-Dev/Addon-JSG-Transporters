@@ -5,7 +5,6 @@ import java.util.function.Consumer;
 import dev.tauri.jsgcore.common.registry.CoreFonts;
 import dev.tauri.jsgtransporters.client.screen.lantean_transporter.LanteanTransporterGUI;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.tabs.Tab;
 import net.minecraft.client.gui.layouts.FrameLayout;
 import net.minecraft.client.gui.layouts.GridLayout;
 import net.minecraft.client.gui.navigation.ScreenRectangle;

@@ -8,16 +8,12 @@ import dan200.computercraft.api.lua.LuaValues;
 import dev.tauri.jsgcore.common.integration.cctweaked.methods.AbstractCCMethods;
 import dev.tauri.jsgcore.common.symbol.SymbolInterface;
 import dev.tauri.jsgcore.common.symbol.SymbolType;
-import dev.tauri.jsgcore.common.symbol.SymbolUtil;
-import dev.tauri.jsgtransporters.JSGTransporters;
 import dev.tauri.jsgtransporters.common.blockentity.rings.RingsAbstractBE;
 import dev.tauri.jsgtransporters.common.integration.cctweaked.CCDevicesRegistry;
-import dev.tauri.jsgtransporters.common.registry.JSGTSymbolTypes;
 import dev.tauri.jsgtransporters.common.registry.JSGTSymbolUsages;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import dev.tauri.jsgtransporters.common.rings.RingsConnectResult;
-import dev.tauri.jsgtransporters.common.rings.network.RingsNetwork;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -25,7 +21,6 @@ import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.List;
 public class RingsCCMethods extends AbstractCCMethods<RingsAbstractBE> {
     public RingsCCMethods(BlockEntity ringsTile) {

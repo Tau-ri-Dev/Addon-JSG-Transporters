@@ -19,7 +19,6 @@ import dev.tauri.jsgtransporters.client.screen.lantean_transporter.tabs.INetwork
 import dev.tauri.jsgtransporters.client.screen.lantean_transporter.tabs.NetworkTab;
 import dev.tauri.jsgtransporters.client.screen.lantean_transporter.tabs.NetworkUnavailableTab;
 import dev.tauri.jsgtransporters.common.blockentity.lantean_transporter.LanteanTransporterBE;
-import dev.tauri.jsgtransporters.common.helpers.TeleportHelper;
 import dev.tauri.jsgtransporters.common.lantean_transporter.LanteanTransporterData;
 import dev.tauri.jsgtransporters.common.lantean_transporter.network.LanteanTransporterPos;
 import dev.tauri.jsgtransporters.common.packet.JSGTPacketHandler;

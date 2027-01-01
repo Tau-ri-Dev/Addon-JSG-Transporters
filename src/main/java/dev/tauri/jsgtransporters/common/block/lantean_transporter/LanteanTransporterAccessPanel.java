@@ -1,18 +1,14 @@
 package dev.tauri.jsgtransporters.common.block.lantean_transporter;
 
-import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 import dev.tauri.jsgcore.common.block.ITickableBEBlock;
 import dev.tauri.jsgcore.common.block.util.IItemBlock;
 import dev.tauri.jsgcore.common.blockstate.JSGProperties;
 import dev.tauri.jsgcore.common.item.JSGBlockItem;
-import dev.tauri.jsgcore.common.block.TickableBEBlock;
 import dev.tauri.jsgcore.common.registry.CoreTabs;
 import dev.tauri.jsgcore.common.registry.helper.RegistryObjectWrapper;
 import dev.tauri.jsgtransporters.common.item.lantean_transporter.LanteanTransporterAccessPanelItem;
-import dev.tauri.jsgtransporters.common.item.lantean_transporter.LanteanTransporterNetworkCrystal;
 import dev.tauri.jsgtransporters.common.registry.JSGTItems;
 import dev.tauri.jsgtransporters.common.blockentity.lantean_transporter.LanteanTransporterBE;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -103,6 +99,7 @@ public class LanteanTransporterAccessPanel extends AbstractLanteanTransporterBlo
 
     //! Temporary
     //TODO remove once access panel raycasters implimented
+    @SuppressWarnings("deprecation")
     @Override
     public InteractionResult use(BlockState pState, Level pLevel, BlockPos pPos, Player pPlayer, InteractionHand pHand,
             BlockHitResult pHit) {
