@@ -71,7 +71,7 @@ public class LanteanTransporterRenderer<S extends LanteanTransporterRendererStat
                     renderBuildingHelper(tileEntity, stack, bufferSource,combinedLight, combinedOverlay);
                 } else {
                     // intermed stuff
-
+                    renderRaycasterButtons(tileEntity, this.stack, bufferSource);
                     this.stack.pushPose();
                     // do translation
                     this.stack.pushPose();
