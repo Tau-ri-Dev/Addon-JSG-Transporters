@@ -4,6 +4,9 @@ import dev.tauri.jsgcore.common.blockentity.BEStateProvider;
 import dev.tauri.jsgcore.common.blockentity.IPreparable;
 import dev.tauri.jsgcore.common.blockentity.ITickable;
 import dev.tauri.jsgcore.common.blockentity.JSGBlockEntity;
+import dev.tauri.jsgcore.common.blockentity.ScheduledTaskExecutorInterface;
+import dev.tauri.jsgcore.common.entity.ScheduledTask;
+import dev.tauri.jsgcore.common.entity.ScheduledTaskType;
 import dev.tauri.jsgcore.common.entity.State;
 import dev.tauri.jsgcore.common.entity.StateType;
 import dev.tauri.jsgcore.common.integration.ComputerDeviceHolder;
@@ -66,7 +69,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 public class LanteanTransporterBE extends JSGBlockEntity
-        implements ITickable, IPreparable, BEStateProvider, IMultiStructureBE<LanteanTransporterMergeHelper>, ComputerDeviceProvider {
+        implements ITickable, IPreparable, BEStateProvider, IMultiStructureBE<LanteanTransporterMergeHelper>, ComputerDeviceProvider, ScheduledTaskExecutorInterface {
 
     public static LanteanTransporterNetwork getNetwork() {
         return LanteanTransporterNetwork.INSTANCE;
@@ -103,24 +106,19 @@ public class LanteanTransporterBE extends JSGBlockEntity
         return Arrays.copyOf(networkNames, networkNames.length);
     }
 
-    public Map<UUID, String> getNetworkNamesByID() {
-        Map<UUID, String> map = new HashMap<>();
-        for (int i = 0; i < networks.length; i++) {
-            if (networks[i] != null) {
-                map.put(networks[i], Optional.ofNullable(networkNames[i]).orElse(String.valueOf((char) ('A' + i))));
-            }
-        }
-        return map;
-    }
-
     public LanteanTransporterPos getNetworkPos() {
-        return new LanteanTransporterPos(getLevel().dimension(), getBlockPos(), name);
+        return new LanteanTransporterPos(getLevel().dimension(), getBlockPos(), getTransporterId(), name);
     }
 
     private float doorState = 0f;
+    private float screenCoverState = 0f;
+    private float accessPanelState = 0f;
     private LanteanTransporterMergeHelper mergeHelper;
     protected boolean isMerged;
     private boolean addedToWirelessNetwork = false;
+    private boolean needRegenerate = false;
+
+    protected List<ScheduledTask> scheduledTasks = new ArrayList<>();
 
     public LanteanTransporterBE(BlockEntityType<?> pType, BlockPos pPos, BlockState pBlockState) {
         super(pType, pPos, pBlockState);
@@ -179,8 +177,16 @@ public class LanteanTransporterBE extends JSGBlockEntity
 
     @Override
     public boolean prepareBE() {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'prepareBE'");
+        needRegenerate = true;
+        busy = false;
+        scheduledTasks.clear();
+        getNetwork().removeTransporter(getNetworkPos());
+        Arrays.fill(this.networks, null);
+        Arrays.fill(this.networkNames, null);
+        this.name = null;
+        this.transporterId = null;
+        setChanged();
+        return true;
     }
 
     protected final JSGItemStackHandler inventory = new JSGItemStackHandler(9) {
@@ -371,7 +377,15 @@ public class LanteanTransporterBE extends JSGBlockEntity
                 }
             }
         }
-        this.doorState = compound.getFloat("doorState");
+        if (compound.contains("doorState")) {
+            this.doorState = compound.getFloat("doorState");
+        }
+        if (compound.contains("screenCoverState")) {
+            this.screenCoverState = compound.getFloat("screenCoverState");
+        }
+        if (compound.contains("accessPanelState")) {
+            this.accessPanelState = compound.getFloat("accessPanelState");
+        }
         this.isMerged = compound.getBoolean("isMerged");
         if (compound.contains("name", Tag.TAG_STRING)) {
             this.name = compound.getString("name");
@@ -383,6 +397,15 @@ public class LanteanTransporterBE extends JSGBlockEntity
         } else {
             this.transporterId = null;
         }
+        if (compound.contains("target", Tag.TAG_COMPOUND)) {
+            this.target = new LanteanTransporterPos(compound.getCompound("target")).getBlockEntity();
+        } else {
+            this.target = null;
+        }
+        ScheduledTask.deserializeList(compound.getCompound("scheduledTasks"), this.scheduledTasks, this);
+        inventory.deserializeNBT(compound.getCompound("itemHandler"));
+        energyStorage.deserializeNBT(compound.getCompound("energyStorage"));
+        needRegenerate = compound.getBoolean("needRegenerate");
         super.load(compound);
     }
 
@@ -404,6 +427,8 @@ public class LanteanTransporterBE extends JSGBlockEntity
             compound.put("networks", networksTag);
         }
         compound.putFloat("doorState", doorState);
+        compound.putFloat("screenCoverState", screenCoverState);
+        compound.putFloat("accessPanelState", accessPanelState);
         compound.putBoolean("isMerged", isMerged);
         if (this.name != null) {
             compound.putString("name", this.name);
@@ -411,6 +436,13 @@ public class LanteanTransporterBE extends JSGBlockEntity
         if (this.transporterId != null) {
             compound.putUUID("transporterId", this.transporterId);
         }
+        if (target != null) {
+            compound.put("target", target.getNetworkPos().serializeNBT());
+        }
+        compound.put("scheduledTasks", ScheduledTask.serializeList(scheduledTasks));
+        compound.put("itemHandler", inventory.serializeNBT());
+        compound.put("energyStorage", energyStorage.serializeNBT());
+        compound.putBoolean("needRegenerate", needRegenerate);
         super.saveAdditional(compound);
     }
 
@@ -638,5 +670,37 @@ public class LanteanTransporterBE extends JSGBlockEntity
     @Override
     public String getDeviceType() {
         return "LANTEAN_TRANSPORTER";
+    }
+
+    protected void regenerateTransporter() {
+        var level = getLevel();
+        if (level == null || level.isClientSide) {
+            return;
+        }
+        JSGTransporters.logger.info("Regenerating transporter at {} in {}", getBlockPos(), level.dimension().location());
+        this.transporterId = null;
+        updateNetworkLinks();
+        updateIdentity();
+        setChanged();
+    }
+
+    protected void tryRegenerateTransporterIfNeeded() {
+        if (needRegenerate) {
+            regenerateTransporter();
+            needRegenerate = false;
+            setChanged();
+        }
+    }
+
+    @Override
+    public void addTask(ScheduledTask arg0) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'addTask'");
+    }
+
+    @Override
+    public void executeTask(ScheduledTaskType arg0, @NotNull CompoundTag arg1) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'executeTask'");
     }
 }
