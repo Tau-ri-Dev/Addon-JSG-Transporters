@@ -1,6 +1,7 @@
 package dev.tauri.jsgtransporters.common.lantean_transporter.network;
 
 import java.util.Objects;
+import java.util.UUID;
 
 import javax.annotation.Nonnull;
 
@@ -25,6 +26,7 @@ public class LanteanTransporterPos implements INBTSerializable<CompoundTag>, Com
     public ResourceKey<Level> dimension;
     public BlockPos transporterPos;
     private String name;
+    private UUID transporterId;
 
     public void setName(String name) {
         this.name = name;
@@ -34,14 +36,18 @@ public class LanteanTransporterPos implements INBTSerializable<CompoundTag>, Com
         return this.name == null ? "unnamed" : this.name;
     }
 
-    public LanteanTransporterPos(ResourceKey<Level> dimension, BlockPos transporterPos) {
-        this.dimension = dimension;
-        this.transporterPos = transporterPos;
+    public UUID getTransporterId() {
+        return this.transporterId;
     }
 
-    public LanteanTransporterPos(ResourceKey<Level> dimension, BlockPos transporterPos, String name) {
+    public LanteanTransporterPos(ResourceKey<Level> dimension, BlockPos transporterPos, UUID transporterId) {
         this.dimension = dimension;
         this.transporterPos = transporterPos;
+        this.transporterId = transporterId;
+    }
+
+    public LanteanTransporterPos(ResourceKey<Level> dimension, BlockPos transporterPos, UUID transporterId, String name) {
+        this(dimension, transporterPos, transporterId);
         this.name = name;
     }
 
@@ -84,6 +90,7 @@ public class LanteanTransporterPos implements INBTSerializable<CompoundTag>, Com
         if (name != null) {
             compound.putString("name", name);
         }
+        compound.putUUID("transporterId", transporterId);
         return compound;
     }
 
@@ -96,6 +103,7 @@ public class LanteanTransporterPos implements INBTSerializable<CompoundTag>, Com
         } else {
             this.name = null;
         }
+        this.transporterId = nbt.getUUID("transporterId");
     }
 
     public void toBytes(FriendlyByteBuf buf) {
@@ -107,6 +115,7 @@ public class LanteanTransporterPos implements INBTSerializable<CompoundTag>, Com
         } else {
             buf.writeBoolean(false);
         }
+        buf.writeUUID(transporterId);
     }
 
     public void fromBytes(FriendlyByteBuf buf) {
@@ -117,6 +126,7 @@ public class LanteanTransporterPos implements INBTSerializable<CompoundTag>, Com
         } else {
             this.name = null;
         }
+        this.transporterId = buf.readUUID();
     }
 
     @Override
@@ -137,12 +147,12 @@ public class LanteanTransporterPos implements INBTSerializable<CompoundTag>, Com
             return false;
         }
         LanteanTransporterPos pos = (LanteanTransporterPos) other;
-        return Objects.equals(dimension, pos.dimension) && Objects.equals(transporterPos, pos.transporterPos);
+        return Objects.equals(dimension, pos.dimension) && Objects.equals(transporterPos, pos.transporterPos) && Objects.equals(transporterId, pos.transporterId);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(dimension, transporterPos);
+        return Objects.hash(dimension, transporterPos, transporterId);
     }
 
 }

@@ -6,6 +6,9 @@ import dev.tauri.jsgcore.common.blockentity.ITickable;
 import dev.tauri.jsgcore.common.blockentity.JSGBlockEntity;
 import dev.tauri.jsgcore.common.entity.State;
 import dev.tauri.jsgcore.common.entity.StateType;
+import dev.tauri.jsgcore.common.integration.ComputerDeviceHolder;
+import dev.tauri.jsgcore.common.integration.ComputerDeviceProvider;
+import dev.tauri.jsgcore.common.integration.IComputerDeviceHolder;
 import dev.tauri.jsgcore.common.item.notebook.PageNotebookItemFilled;
 import dev.tauri.jsgcore.common.multistructure.IMultiStructureBE;
 import dev.tauri.jsgcore.common.packet.JSGCorePacketHandler;
@@ -50,8 +53,12 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.Nonnull;
+
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -59,7 +66,7 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 public class LanteanTransporterBE extends JSGBlockEntity
-        implements ITickable, IPreparable, BEStateProvider, IMultiStructureBE<LanteanTransporterMergeHelper> {
+        implements ITickable, IPreparable, BEStateProvider, IMultiStructureBE<LanteanTransporterMergeHelper>, ComputerDeviceProvider {
 
     public static LanteanTransporterNetwork getNetwork() {
         return LanteanTransporterNetwork.INSTANCE;
@@ -68,6 +75,25 @@ public class LanteanTransporterBE extends JSGBlockEntity
     protected final UUID[] networks = new UUID[3];
     protected final String[] networkNames = new String[3];
     protected String name = null;
+    protected UUID transporterId = null;
+
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+        updateIdentity();
+        setChanged();
+    }
+
+    public UUID getTransporterId() {
+        if (transporterId == null) {
+            transporterId = UUID.randomUUID();
+            setChanged();
+        }
+        return transporterId;
+    }
 
     public UUID[] getNetworks() {
         return Arrays.copyOf(networks, networks.length);
@@ -94,6 +120,7 @@ public class LanteanTransporterBE extends JSGBlockEntity
     private float doorState = 0f;
     private LanteanTransporterMergeHelper mergeHelper;
     protected boolean isMerged;
+    private boolean addedToWirelessNetwork = false;
 
     public LanteanTransporterBE(BlockEntityType<?> pType, BlockPos pPos, BlockState pBlockState) {
         super(pType, pPos, pBlockState);
@@ -105,8 +132,14 @@ public class LanteanTransporterBE extends JSGBlockEntity
     }
 
     @Override
-    public void tick(@NotNull Level arg0) {
-        getMergeHelper().tick(arg0);
+    public void tick(@NotNull Level level) {
+        getMergeHelper().tick(level);
+        if (!level.isClientSide) {
+            if (!addedToWirelessNetwork) {
+                addedToWirelessNetwork = true;
+                getDeviceHolder().connectToWirelessNetwork();
+            }
+        }
     }
 
     @Override
@@ -256,6 +289,10 @@ public class LanteanTransporterBE extends JSGBlockEntity
         if (cap == ForgeCapabilities.ENERGY) {
             return LazyOptional.of(this::getEnergyStorage).cast();
         }
+        var computerCaps = getDeviceHolder().getOrCreateDeviceBasedOnCap(cap);
+        if (computerCaps.isPresent()) {
+            return computerCaps;
+        }
         return super.getCapability(cap, side);
     }
 
@@ -341,6 +378,11 @@ public class LanteanTransporterBE extends JSGBlockEntity
         } else {
             this.name = null;
         }
+        if (compound.hasUUID("transporterId")) {
+            this.transporterId = compound.getUUID("transporterId");
+        } else {
+            this.transporterId = null;
+        }
         super.load(compound);
     }
 
@@ -365,6 +407,9 @@ public class LanteanTransporterBE extends JSGBlockEntity
         compound.putBoolean("isMerged", isMerged);
         if (this.name != null) {
             compound.putString("name", this.name);
+        }
+        if (this.transporterId != null) {
+            compound.putUUID("transporterId", this.transporterId);
         }
         super.saveAdditional(compound);
     }
@@ -434,7 +479,20 @@ public class LanteanTransporterBE extends JSGBlockEntity
                 // CoreStateTypes.GUI_STATE.get()));
             }
         }
+        getDeviceHolder().onLoad();
         super.onLoad();
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        getDeviceHolder().disconnectFromWirelessNetwork();
+        super.onChunkUnloaded();
+    }
+
+    @Override
+    public void setRemoved() {
+        getDeviceHolder().onUnload();
+        super.setRemoved();
     }
 
     @Override
@@ -526,10 +584,18 @@ public class LanteanTransporterBE extends JSGBlockEntity
                         energyStorage.extractLongEnergy(l, false);
                         target.energyStorage.extractLongEnergy(r, false);
                     });
+            if (sucess != SwapFailurePowerSide.OK){
+                getDeviceHolder().sendSignal("lantean_transporter_transport_failure_" + sucess.name().toLowerCase(Locale.ROOT));
+                target.getDeviceHolder().sendSignal("lantean_transporter_transport_failure_" + sucess.other().name().toLowerCase(Locale.ROOT));
+            }
         } catch (IllegalArgumentException e) {
             JSGTransporters.logger.error("Error while transporting", e);
         } catch (UntransportableBlockException e) {
             JSGTransporters.logger.info("Transport failed due to untransportable block", e);
+                        final String UNTRANSPORTABLE_BLOCK_ERROR_SIGNAL = "lantean_transporter_transport_failure_untransportable_block";
+                        getDeviceHolder().sendSignal(UNTRANSPORTABLE_BLOCK_ERROR_SIGNAL);
+                        target.getDeviceHolder().sendSignal(UNTRANSPORTABLE_BLOCK_ERROR_SIGNAL);
+                        JSGTransporters.logger.info("Transport failed due to untransportable block", e);
         }
         busy = false;
         target.busy = false;
@@ -560,5 +626,17 @@ public class LanteanTransporterBE extends JSGBlockEntity
 
     public boolean accessPanelClosed() {
         return true; // !Temp
+    }
+
+    protected final ComputerDeviceHolder deviceHolder = new ComputerDeviceHolder(this);
+
+    @Override
+    public ComputerDeviceHolder getDeviceHolder() {
+        return deviceHolder;
+    }
+
+    @Override
+    public String getDeviceType() {
+        return "LANTEAN_TRANSPORTER";
     }
 }

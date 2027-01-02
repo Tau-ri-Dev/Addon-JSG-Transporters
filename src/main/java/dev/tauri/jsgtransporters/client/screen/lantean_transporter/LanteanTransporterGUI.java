@@ -111,7 +111,7 @@ public class LanteanTransporterGUI extends Screen {
             INetworkTab tab = new NetworkUnavailableTab(this);
             if (data.networks[i] != null) {
                 tab = new NetworkTab(this, data.networks[i],
-                        Optional.ofNullable(data.connectedNetworks.get(data.networks[i])).orElse("Unknown"));
+                        Optional.ofNullable(data.networkNames[i]).orElse("Unknown"));
             }
             tabs[i] = tab;
             builder.addTabs(tab);
