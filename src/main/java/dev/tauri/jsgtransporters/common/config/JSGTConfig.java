@@ -57,12 +57,12 @@ public class JSGTConfig {
             }
         }
 
-        public static final JSGConfigValue.EnumValue<LanteanTransporterGUINameDisplayModes> lanteanTransporterGUINameDisplayMode = C_GENERAL.add(new JSGConfigValue.EnumValue<>(BUILDER, "Lantean Transporter GUI Name Display Mode", LanteanTransporterGUINameDisplayModes.Always,
+        public static final JSGConfigValue.EnumValue<LanteanTransporterGUINameDisplayModes> lanteanTransporterGUINameDisplayMode = C_GENERAL.add(new JSGConfigValue.EnumValue<>(BUILDER, "Lantean Transporter GUI Name Display Mode", LanteanTransporterGUINameDisplayModes.OnHover,
                 "When to display the name of a Lantean Transporter in the GUI",
                 "SIDE: CLIENT",
-                "\"Always\" (Default) always displays the name",
+                "\"Always\" always displays the name",
                 "\"InMap\" only displays the name when the transporter is visible in the network map",
-                "\"OnHover\" only displays the name when hovering over the transporter in the network map"
+                "\"OnHover\" (Default) only displays the name when hovering over the transporter in the network map"
         ));
 
         public enum FluidTreatmentModes {
