@@ -110,6 +110,9 @@ public class LTAccessPanelRaycaster extends Raycaster{
 
     @Override
     public float getRotation(Level level, BlockPos pos, Player player) {
+        if (!testBlockState(level.getBlockState(pos))) {
+            return 0;
+        }
         return AbstractCPRaycaster.getIntRotation(level.getBlockState(pos).getValue(JSGProperties.FACING_HORIZONTAL_PROPERTY));
     }
 
